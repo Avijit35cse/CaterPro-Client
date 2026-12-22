@@ -1,3 +1,4 @@
+
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DashboardDemoNotice } from "@/components/dashboard/dashboard-demo-notice";
@@ -5,7 +6,7 @@ import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-heade
 import { DataTable } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { ArrowRightIcon } from "@/components/ui/icons";
-import { DEMO_BOOKINGS } from "@/lib/dashboard-demo-data";
+import { DEMO_CUSTOMER_BOOKINGS } from "@/lib/dashboard-demo-data";
 import { formatBdt } from "@/lib/format";
 
 export const metadata: Metadata = {
@@ -17,63 +18,85 @@ export default function CustomerBookingsPage() {
   return (
     <div className="space-y-8">
       <DashboardDemoNotice role="customer" />
+
       <DashboardPageHeader
         eyebrow="My bookings"
         title="Booking requests and details."
         description="Own booking records only. Booking status, event progress, and payment outcome are displayed separately, with the immutable booking-time snapshot total."
       />
 
-      <section aria-labelledby="customer-bookings-title" className="space-y-4">
-        <h2 id="customer-bookings-title" className="font-serif text-2xl text-ink">
-          Demo booking list ({DEMO_BOOKINGS.length})
+      <section
+        aria-labelledby="customer-bookings-title"
+        className="space-y-4"
+      >
+        <h2
+          id="customer-bookings-title"
+          className="font-serif text-2xl text-ink"
+        >
+          Demo booking list ({DEMO_CUSTOMER_BOOKINGS.length})
         </h2>
+
         <DataTable
-          caption="Demo customer bookings — ownership filtering will be enforced by the backend"
+          caption="Demo customer bookings — ownership-filtered preview"
           getRowKey={(booking) => booking.id}
-          rows={DEMO_BOOKINGS}
+          rows={DEMO_CUSTOMER_BOOKINGS}
+          empty="You do not have any demo bookings."
           columns={[
             {
               key: "package",
               header: "Package",
-              render: (b) => (
+              render: (booking) => (
                 <div>
-                  <p className="font-semibold">{b.packageName}</p>
-                  <p className="text-xs text-ink-muted">{b.eventType}</p>
+                  <p className="font-semibold">{booking.packageName}</p>
+                  <p className="text-xs text-ink-muted">
+                    {booking.eventType}
+                  </p>
                 </div>
               ),
             },
-            { key: "date", header: "Event date", render: (b) => b.eventDate },
+            {
+              key: "date",
+              header: "Event date",
+              render: (booking) => booking.eventDate,
+            },
             {
               key: "guests",
               header: "Guest count",
-              render: (b) => `${b.guestCount} guests`,
+              render: (booking) => `${booking.guestCount} guests`,
             },
             {
               key: "total",
               header: "Total (snapshot)",
-              render: (b) => formatBdt(b.totalSnapshotAmount),
+              render: (booking) =>
+                formatBdt(booking.totalSnapshotAmount),
             },
             {
               key: "status",
               header: "Booking status",
-              render: (b) => <StatusBadge label={b.bookingStatus} />,
+              render: (booking) => (
+                <StatusBadge label={booking.bookingStatus} />
+              ),
             },
             {
               key: "progress",
               header: "Event progress",
-              render: (b) => <StatusBadge label={b.eventProgress} />,
+              render: (booking) => (
+                <StatusBadge label={booking.eventProgress} />
+              ),
             },
             {
               key: "payment",
               header: "Payment outcome",
-              render: (b) => <StatusBadge label={b.paymentOutcome} />,
+              render: (booking) => (
+                <StatusBadge label={booking.paymentOutcome} />
+              ),
             },
             {
               key: "details",
               header: "Details",
-              render: (b) => (
+              render: (booking) => (
                 <Link
-                  href={`/customer/bookings/${b.id}`}
+                  href={`/customer/bookings/${booking.id}`}
                   className="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
                 >
                   Open
@@ -83,9 +106,11 @@ export default function CustomerBookingsPage() {
             },
           ]}
         />
+
         <p className="field-hint">
-          No client-side status filtering is applied here. Ownership and query behavior will
-          come from the backend customer bookings endpoint.
+          This demo uses the current customer&apos;s sample records. In
+          production, the backend must independently enforce ownership and
+          return only the authenticated customer&apos;s bookings.
         </p>
       </section>
     </div>

@@ -1,3 +1,4 @@
+
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -7,10 +8,10 @@ import { DataTable } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { CheckIcon } from "@/components/ui/icons";
 import {
-  DEMO_BOOKINGS,
+  DEMO_CUSTOMER_BOOKINGS,
+  DEMO_CUSTOMER_PAYMENT_ATTEMPTS,
   DEMO_CUSTOMER_REVIEWS,
-  DEMO_PAYMENT_ATTEMPTS,
-  getDemoBookingById,
+  getDemoCustomerBookingById,
 } from "@/lib/dashboard-demo-data";
 import { formatBdt } from "@/lib/format";
 
@@ -19,30 +20,52 @@ type BookingDetailProps = {
 };
 
 export function generateStaticParams() {
-  return DEMO_BOOKINGS.map((booking) => ({ id: booking.id }));
+  return DEMO_CUSTOMER_BOOKINGS.map((booking) => ({
+    id: booking.id,
+  }));
 }
 
-export async function generateMetadata({ params }: BookingDetailProps): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: BookingDetailProps): Promise<Metadata> {
   const { id } = await params;
-  const booking = getDemoBookingById(id);
+  const booking = getDemoCustomerBookingById(id);
+
   return {
-    title: booking ? `Booking ${booking.id} (Demo)` : "Booking not found",
+    title: booking
+      ? `Booking ${booking.id} (Demo)`
+      : "Booking not found",
   };
 }
 
-export default async function CustomerBookingDetailPage({ params }: BookingDetailProps) {
+export default async function CustomerBookingDetailPage({
+  params,
+}: BookingDetailProps) {
   const { id } = await params;
-  const booking = getDemoBookingById(id);
-  if (!booking) notFound();
 
-  const attempts = DEMO_PAYMENT_ATTEMPTS.filter((attempt) => attempt.bookingId === booking.id);
-  const hasVerifiedPayment = booking.paymentOutcome === "Paid (verified demo)";
+  const booking = getDemoCustomerBookingById(id);
+
+  if (!booking) {
+    notFound();
+  }
+
+  const attempts = DEMO_CUSTOMER_PAYMENT_ATTEMPTS.filter(
+    (attempt) => attempt.bookingId === booking.id,
+  );
+
+  const hasVerifiedPayment =
+    booking.paymentOutcome === "Paid (verified demo)";
+
   const isPending = booking.bookingStatus === "Pending";
+
   const isEligibleForPayment =
     booking.bookingStatus === "Confirmed" &&
     booking.eventProgress === "Completed" &&
     !hasVerifiedPayment;
-  const hasReview = DEMO_CUSTOMER_REVIEWS.some((review) => review.bookingId === booking.id);
+
+  const hasReview = DEMO_CUSTOMER_REVIEWS.some(
+    (review) => review.bookingId === booking.id,
+  );
 
   return (
     <div className="space-y-8">
@@ -51,25 +74,40 @@ export default async function CustomerBookingDetailPage({ params }: BookingDetai
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="section-kicker">Booking details (demo)</p>
+
           <h1 className="mt-2 font-serif text-[clamp(1.75rem,4vw,2.5rem)] leading-tight text-ink">
             {booking.packageName}
           </h1>
+
           <p className="mt-2 text-sm text-ink-muted">
             Demo reference: {booking.id} · Created {booking.createdAt}
           </p>
         </div>
-        <Link href="/customer/bookings" className="btn-secondary w-fit">
+
+        <Link
+          href="/customer/bookings"
+          className="btn-secondary w-fit"
+        >
           Back to bookings
         </Link>
       </div>
 
-      <section aria-labelledby="booking-state-title" className="surface-card p-6 sm:p-7">
-        <h2 id="booking-state-title" className="font-serif text-2xl text-ink">
+      <section
+        aria-labelledby="booking-state-title"
+        className="surface-card p-6 sm:p-7"
+      >
+        <h2
+          id="booking-state-title"
+          className="font-serif text-2xl text-ink"
+        >
           Status and progress
         </h2>
+
         <p className="mt-2 text-sm text-ink-muted">
-          Booking status, event progress, and payment outcome are independent fields.
+          Booking status, event progress, and payment outcome are
+          independent fields.
         </p>
+
         <dl className="mt-5 grid gap-4 sm:grid-cols-3">
           <div>
             <dt className="text-xs font-bold uppercase tracking-[0.08em] text-ink-muted">
@@ -79,6 +117,7 @@ export default async function CustomerBookingDetailPage({ params }: BookingDetai
               <StatusBadge label={booking.bookingStatus} />
             </dd>
           </div>
+
           <div>
             <dt className="text-xs font-bold uppercase tracking-[0.08em] text-ink-muted">
               Event progress
@@ -87,6 +126,7 @@ export default async function CustomerBookingDetailPage({ params }: BookingDetai
               <StatusBadge label={booking.eventProgress} />
             </dd>
           </div>
+
           <div>
             <dt className="text-xs font-bold uppercase tracking-[0.08em] text-ink-muted">
               Booking payment outcome
@@ -100,38 +140,66 @@ export default async function CustomerBookingDetailPage({ params }: BookingDetai
 
       <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
         <div className="space-y-6">
-          <section className="surface-card p-6 sm:p-7" aria-labelledby="event-details-title">
-            <h2 id="event-details-title" className="font-serif text-2xl text-ink">
+          <section
+            className="surface-card p-6 sm:p-7"
+            aria-labelledby="event-details-title"
+          >
+            <h2
+              id="event-details-title"
+              className="font-serif text-2xl text-ink"
+            >
               Event details
             </h2>
+
             <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
               <div>
                 <dt className="text-ink-muted">Event type</dt>
-                <dd className="mt-1 font-semibold text-ink">{booking.eventType}</dd>
+                <dd className="mt-1 font-semibold text-ink">
+                  {booking.eventType}
+                </dd>
               </div>
+
               <div>
                 <dt className="text-ink-muted">Event date</dt>
-                <dd className="mt-1 font-semibold text-ink">{booking.eventDate}</dd>
+                <dd className="mt-1 font-semibold text-ink">
+                  {booking.eventDate}
+                </dd>
               </div>
+
               <div>
                 <dt className="text-ink-muted">Event location</dt>
-                <dd className="mt-1 font-semibold text-ink">{booking.eventLocation}</dd>
+                <dd className="mt-1 font-semibold text-ink">
+                  {booking.eventLocation}
+                </dd>
               </div>
+
               <div>
                 <dt className="text-ink-muted">Expected guest count</dt>
-                <dd className="mt-1 font-semibold text-ink">{booking.guestCount} guests</dd>
+                <dd className="mt-1 font-semibold text-ink">
+                  {booking.guestCount} guests
+                </dd>
               </div>
+
               <div className="sm:col-span-2">
                 <dt className="text-ink-muted">Special requirements</dt>
-                <dd className="mt-1 text-ink">{booking.specialRequirements}</dd>
+                <dd className="mt-1 text-ink">
+                  {booking.specialRequirements}
+                </dd>
               </div>
             </dl>
           </section>
 
-          <section className="surface-card p-6 sm:p-7" aria-labelledby="menu-details-title">
-            <h2 id="menu-details-title" className="font-serif text-2xl text-ink">
+          <section
+            className="surface-card p-6 sm:p-7"
+            aria-labelledby="menu-details-title"
+          >
+            <h2
+              id="menu-details-title"
+              className="font-serif text-2xl text-ink"
+            >
               Demo package menu highlights
             </h2>
+
             <ul className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
               {booking.menuHighlights.map((item) => (
                 <li key={item} className="flex items-start gap-2">
@@ -142,16 +210,24 @@ export default async function CustomerBookingDetailPage({ params }: BookingDetai
             </ul>
           </section>
 
-          <section className="space-y-4" aria-labelledby="attempts-title">
+          <section
+            className="space-y-4"
+            aria-labelledby="attempts-title"
+          >
             <div>
-              <h2 id="attempts-title" className="font-serif text-2xl text-ink">
+              <h2
+                id="attempts-title"
+                className="font-serif text-2xl text-ink"
+              >
                 Payment attempt history
               </h2>
+
               <p className="mt-1 text-sm text-ink-muted">
-                Individual attempt statuses are separate from the booking payment outcome.
-                Failed attempts remain visible in history.
+                Individual attempt statuses are separate from the booking
+                payment outcome. Failed attempts remain visible in history.
               </p>
             </div>
+
             <DataTable
               caption="Demo payment attempts — no live transactions"
               getRowKey={(attempt) => attempt.id}
@@ -161,47 +237,90 @@ export default async function CustomerBookingDetailPage({ params }: BookingDetai
                 {
                   key: "id",
                   header: "Internal transaction ID",
-                  render: (a) => <span className="font-mono text-xs">{a.internalTransactionId}</span>,
+                  render: (attempt) => (
+                    <span className="font-mono text-xs">
+                      {attempt.internalTransactionId}
+                    </span>
+                  ),
                 },
-                { key: "amount", header: "Amount", render: (a) => formatBdt(a.amount) },
+                {
+                  key: "amount",
+                  header: "Amount",
+                  render: (attempt) => formatBdt(attempt.amount),
+                },
                 {
                   key: "status",
                   header: "Attempt status",
-                  render: (a) => <StatusBadge label={a.attemptStatus} />,
+                  render: (attempt) => (
+                    <StatusBadge label={attempt.attemptStatus} />
+                  ),
                 },
-                { key: "stripe", header: "Stripe identifier", render: (a) => a.stripeIdentifier },
-                { key: "date", header: "Created", render: (a) => a.createdAt },
+                {
+                  key: "stripe",
+                  header: "Stripe identifier",
+                  render: (attempt) => attempt.stripeIdentifier,
+                },
+                {
+                  key: "date",
+                  header: "Created",
+                  render: (attempt) => attempt.createdAt,
+                },
               ]}
             />
+
             <p className="field-hint">
-              Internal transaction ID is the backend source of truth; Stripe identifiers appear
-              when returned by the backend. No client-side verification or manual paid action exists.
+              Internal transaction ID is the backend source of truth;
+              Stripe identifiers appear when returned by the backend. No
+              client-side verification or manual paid action exists.
             </p>
           </section>
         </div>
 
         <aside className="space-y-6 lg:sticky lg:top-24">
-          <section className="surface-card p-6 sm:p-7" aria-labelledby="pricing-title">
-            <h2 id="pricing-title" className="font-serif text-2xl text-ink">
+          <section
+            className="surface-card p-6 sm:p-7"
+            aria-labelledby="pricing-title"
+          >
+            <h2
+              id="pricing-title"
+              className="font-serif text-2xl text-ink"
+            >
               Immutable price snapshot
             </h2>
+
             <dl className="mt-5 space-y-4 text-sm">
               <div className="flex justify-between gap-4 border-b border-line pb-4">
-                <dt className="text-ink-muted">Price per person at booking</dt>
-                <dd className="font-semibold">{formatBdt(booking.priceSnapshotPerPerson)}</dd>
+                <dt className="text-ink-muted">
+                  Price per person at booking
+                </dt>
+                <dd className="font-semibold">
+                  {formatBdt(booking.priceSnapshotPerPerson)}
+                </dd>
               </div>
+
               <div className="flex justify-between gap-4 border-b border-line pb-4">
-                <dt className="text-ink-muted">Guest count at booking</dt>
-                <dd className="font-semibold">{booking.guestCount}</dd>
+                <dt className="text-ink-muted">
+                  Guest count at booking
+                </dt>
+                <dd className="font-semibold">
+                  {booking.guestCount}
+                </dd>
               </div>
+
               <div className="flex justify-between gap-4">
-                <dt className="text-ink-muted">Calculated total booking amount</dt>
-                <dd className="font-semibold">{formatBdt(booking.totalSnapshotAmount)}</dd>
+                <dt className="text-ink-muted">
+                  Calculated total booking amount
+                </dt>
+                <dd className="font-semibold">
+                  {formatBdt(booking.totalSnapshotAmount)}
+                </dd>
               </div>
             </dl>
+
             <p className="field-hint mt-5">
-              Demo BDT values only. The backend calculates and stores this snapshot at booking
-              creation; package price changes never alter existing bookings.
+              Demo BDT values only. The backend calculates and stores this
+              snapshot at booking creation; package price changes never
+              alter existing bookings.
             </p>
 
             {isEligibleForPayment && (
@@ -209,11 +328,18 @@ export default async function CustomerBookingDetailPage({ params }: BookingDetai
                 <p className="text-sm font-semibold text-ink">
                   Full payment eligibility preview
                 </p>
+
                 <p className="field-hint mt-0">
-                  Booking Status = Confirmed, Event Progress = Completed, and no verified
-                  successful payment. Full payment only; no partial or advance payment.
+                  Booking Status = Confirmed, Event Progress = Completed,
+                  and no verified successful payment. Full payment only;
+                  no partial or advance payment.
                 </p>
-                <button type="button" className="btn-primary w-full" disabled>
+
+                <button
+                  type="button"
+                  className="btn-primary w-full"
+                  disabled
+                >
                   Payment not connected in demo
                 </button>
               </div>
@@ -221,18 +347,23 @@ export default async function CustomerBookingDetailPage({ params }: BookingDetai
 
             {hasVerifiedPayment && (
               <p className="status-note mt-6">
-                A backend-verified successful demo payment is recorded. No further payment
-                attempts are allowed for this booking.
+                A backend-verified successful demo payment is recorded.
+                No further payment attempts are allowed for this booking.
               </p>
             )}
 
             {isPending && (
               <div className="mt-6 space-y-3 border-t border-line pt-5">
-                <p className="text-sm font-semibold text-ink">Pending request action preview</p>
-                <p className="field-hint mt-0">
-                  Only the owning customer may cancel while Booking Status = Pending. Confirmed
-                  bookings cannot be cancelled by the customer in MVP.
+                <p className="text-sm font-semibold text-ink">
+                  Pending request action preview
                 </p>
+
+                <p className="field-hint mt-0">
+                  Only the owning customer may cancel while Booking Status
+                  = Pending. Confirmed bookings cannot be cancelled by the
+                  customer in MVP.
+                </p>
+
                 <ConfirmationDialog
                   triggerLabel="Review cancellation"
                   title="Cancel this pending demo booking?"
@@ -244,10 +375,17 @@ export default async function CustomerBookingDetailPage({ params }: BookingDetai
             )}
           </section>
 
-          <section className="surface-card p-6" aria-labelledby="review-eligibility-title">
-            <h2 id="review-eligibility-title" className="text-base font-bold text-ink">
+          <section
+            className="surface-card p-6"
+            aria-labelledby="review-eligibility-title"
+          >
+            <h2
+              id="review-eligibility-title"
+              className="text-base font-bold text-ink"
+            >
               Review eligibility
             </h2>
+
             <p className="mt-2 text-sm leading-7 text-ink-muted">
               {booking.eventProgress !== "Completed"
                 ? "A review requires Event Progress = Completed on your own booking."
@@ -255,6 +393,7 @@ export default async function CustomerBookingDetailPage({ params }: BookingDetai
                   ? "A demo review is already shown for this booking (one review per booking)."
                   : "This completed booking is eligible for one rating-based review. Payment is not required before reviewing."}
             </p>
+
             {booking.eventProgress === "Completed" && !hasReview && (
               <Link
                 href="/customer/reviews"
