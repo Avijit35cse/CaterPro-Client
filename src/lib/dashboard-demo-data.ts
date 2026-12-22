@@ -36,7 +36,9 @@ export type DemoBooking = {
   id: string;
   packageName: string;
   packageId: string;
+  customerId: string;
   customerLabel: string;
+  managerId: string;
   managerLabel: string;
   eventType: string;
   eventDate: string;
@@ -52,12 +54,24 @@ export type DemoBooking = {
   menuHighlights: string[];
 };
 
+export const DEMO_CURRENT_CUSTOMER = {
+  id: "demo-user-001",
+  label: "Demo Customer 01",
+} as const;
+
+export const DEMO_CURRENT_MANAGER = {
+  id: "demo-mgr-001",
+  label: "Demo Catering Partner A",
+} as const;
+
 export const DEMO_BOOKINGS: DemoBooking[] = [
   {
     id: "demo-book-001",
     packageName: "Wedding Signature Feast",
     packageId: "demo-pkg-001",
+    customerId: "demo-user-001",
     customerLabel: "Demo Customer 01",
+    managerId: "demo-mgr-001",
     managerLabel: "Demo Catering Partner A",
     eventType: "Wedding reception",
     eventDate: "2026-12-28",
@@ -76,7 +90,9 @@ export const DEMO_BOOKINGS: DemoBooking[] = [
     id: "demo-book-002",
     packageName: "Corporate Lunch Collection",
     packageId: "demo-pkg-002",
+    customerId: "demo-user-002",
     customerLabel: "Demo Customer 02",
+    managerId: "demo-mgr-001",
     managerLabel: "Demo Catering Partner A",
     eventType: "Quarterly business meeting",
     eventDate: "2027-01-08",
@@ -95,7 +111,9 @@ export const DEMO_BOOKINGS: DemoBooking[] = [
     id: "demo-book-003",
     packageName: "Family Celebration Table",
     packageId: "demo-pkg-003",
+    customerId: "demo-user-001",
     customerLabel: "Demo Customer 01",
+    managerId: "demo-mgr-002",
     managerLabel: "Demo Catering Partner B",
     eventType: "Birthday dinner",
     eventDate: "2027-01-15",
@@ -114,7 +132,9 @@ export const DEMO_BOOKINGS: DemoBooking[] = [
     id: "demo-book-004",
     packageName: "Community Gathering Menu",
     packageId: "demo-pkg-004",
+    customerId: "demo-user-003",
     customerLabel: "Demo Customer 03",
+    managerId: "demo-mgr-001",
     managerLabel: "Demo Catering Partner A",
     eventType: "Community program",
     eventDate: "2026-12-18",
@@ -133,8 +153,10 @@ export const DEMO_BOOKINGS: DemoBooking[] = [
     id: "demo-book-005",
     packageName: "Wedding Signature Feast",
     packageId: "demo-pkg-001",
+    customerId: "demo-user-004",
     customerLabel: "Demo Customer 04",
-    managerLabel: "Demo Catering Partner B",
+    managerId: "demo-mgr-001",
+    managerLabel: "Demo Catering Partner A",
     eventType: "Wedding ceremony lunch",
     eventDate: "2026-12-04",
     eventLocation: "Demo venue, Chattogram",
@@ -152,7 +174,9 @@ export const DEMO_BOOKINGS: DemoBooking[] = [
     id: "demo-book-006",
     packageName: "Corporate Lunch Collection",
     packageId: "demo-pkg-002",
+    customerId: "demo-user-002",
     customerLabel: "Demo Customer 02",
+    managerId: "demo-mgr-001",
     managerLabel: "Demo Catering Partner A",
     eventType: "Internal team workshop",
     eventDate: "2026-12-02",
@@ -171,7 +195,9 @@ export const DEMO_BOOKINGS: DemoBooking[] = [
     id: "demo-book-007",
     packageName: "Family Celebration Table",
     packageId: "demo-pkg-003",
+    customerId: "demo-user-003",
     customerLabel: "Demo Customer 03",
+    managerId: "demo-mgr-002",
     managerLabel: "Demo Catering Partner B",
     eventType: "Anniversary gathering",
     eventDate: "2026-12-20",
@@ -188,14 +214,36 @@ export const DEMO_BOOKINGS: DemoBooking[] = [
   },
 ];
 
+export const DEMO_CUSTOMER_BOOKINGS = DEMO_BOOKINGS.filter(
+  (booking) => booking.customerId === DEMO_CURRENT_CUSTOMER.id,
+);
+
+export const DEMO_MANAGER_BOOKINGS = DEMO_BOOKINGS.filter(
+  (booking) => booking.managerId === DEMO_CURRENT_MANAGER.id,
+);
+
 export function getDemoBookingById(id: string): DemoBooking | undefined {
   return DEMO_BOOKINGS.find((booking) => booking.id === id);
+}
+
+export function getDemoCustomerBookingById(
+  id: string,
+): DemoBooking | undefined {
+  return DEMO_CUSTOMER_BOOKINGS.find((booking) => booking.id === id);
+}
+
+export function getDemoManagerBookingById(
+  id: string,
+): DemoBooking | undefined {
+  return DEMO_MANAGER_BOOKINGS.find((booking) => booking.id === id);
 }
 
 export type DemoPaymentAttempt = {
   id: string;
   bookingId: string;
+  customerId: string;
   customerLabel: string;
+  managerId: string;
   managerLabel: string;
   amount: number;
   attemptStatus: DemoAttemptStatus;
@@ -209,8 +257,10 @@ export const DEMO_PAYMENT_ATTEMPTS: DemoPaymentAttempt[] = [
   {
     id: "demo-attempt-001",
     bookingId: "demo-book-005",
+    customerId: "demo-user-004",
     customerLabel: "Demo Customer 04",
-    managerLabel: "Demo Catering Partner B",
+    managerId: "demo-mgr-001",
+    managerLabel: "Demo Catering Partner A",
     amount: 127500,
     attemptStatus: "Paid",
     internalTransactionId: "demo-txn-0001",
@@ -221,7 +271,9 @@ export const DEMO_PAYMENT_ATTEMPTS: DemoPaymentAttempt[] = [
   {
     id: "demo-attempt-002",
     bookingId: "demo-book-004",
+    customerId: "demo-user-003",
     customerLabel: "Demo Customer 03",
+    managerId: "demo-mgr-001",
     managerLabel: "Demo Catering Partner A",
     amount: 31200,
     attemptStatus: "Failed",
@@ -230,31 +282,15 @@ export const DEMO_PAYMENT_ATTEMPTS: DemoPaymentAttempt[] = [
     paymentMethod: "Pending definition",
     createdAt: "2026-12-19",
   },
-  {
-    id: "demo-attempt-003",
-    bookingId: "demo-book-004",
-    customerLabel: "Demo Customer 03",
-    managerLabel: "Demo Catering Partner A",
-    amount: 31200,
-    attemptStatus: "Pending",
-    internalTransactionId: "demo-txn-0003",
-    stripeIdentifier: "Displayed when provided by backend",
-    paymentMethod: "Pending definition",
-    createdAt: "2026-12-20",
-  },
-  {
-    id: "demo-attempt-004",
-    bookingId: "demo-book-003",
-    customerLabel: "Demo Customer 01",
-    managerLabel: "Demo Catering Partner B",
-    amount: 37200,
-    attemptStatus: "Pending",
-    internalTransactionId: "demo-txn-0004",
-    stripeIdentifier: "Displayed when provided by backend",
-    paymentMethod: "Pending definition",
-    createdAt: "2026-12-21",
-  },
 ];
+
+export const DEMO_CUSTOMER_PAYMENT_ATTEMPTS = DEMO_PAYMENT_ATTEMPTS.filter(
+  (attempt) => attempt.customerId === DEMO_CURRENT_CUSTOMER.id,
+);
+
+export const DEMO_MANAGER_PAYMENT_ATTEMPTS = DEMO_PAYMENT_ATTEMPTS.filter(
+  (attempt) => attempt.managerId === DEMO_CURRENT_MANAGER.id,
+);
 
 export type DemoNotification = {
   id: string;
@@ -370,9 +406,27 @@ export const DEMO_MANAGER_PACKAGES: DemoManagerPackage[] = [
     additionalInfo: ["Table setup placeholder", "Serving flow placeholder"],
     linkedBookingCount: 2,
   },
+  {
+    id: "demo-pkg-004",
+    name: "Community Gathering Menu",
+    category: "Community",
+    description: "Demo package description for manager catalog layout preview.",
+    managerLabel: "Demo Catering Partner A",
+    pricePerPerson: 390,
+    minimumGuestCount: 50,
+    menuHighlights: ["Welcome snacks", "Main meal set", "Refreshing drinks"],
+    additionalInfo: ["Community venue setup placeholder", "Tea corner planning placeholder"],
+    linkedBookingCount: 1,
+  },
 ];
 
-export function getDemoManagerPackageById(id: string): DemoManagerPackage | undefined {
+export const DEMO_CURRENT_MANAGER_PACKAGES = DEMO_MANAGER_PACKAGES.filter(
+  (pkg) => pkg.managerLabel === DEMO_CURRENT_MANAGER.label,
+);
+
+export function getDemoManagerPackageById(
+  id: string,
+): DemoManagerPackage | undefined {
   return DEMO_MANAGER_PACKAGES.find((pkg) => pkg.id === id);
 }
 
@@ -456,7 +510,7 @@ export const DEMO_MANAGER_REQUESTS: DemoManagerAccessRequest[] = [
   },
   {
     id: "demo-req-003",
-    requesterLabel: "Demo Catering Partner B",
+    requesterLabel: "Demo Customer 07",
     submittedAt: "2026-10-02",
     status: "Approved",
     detailsPlaceholder: "Demo historical decision preview only.",
