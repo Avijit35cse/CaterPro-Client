@@ -127,7 +127,7 @@ export default function CustomerReviewsPage() {
             A review does not automatically become a public testimonial.
           </p>
           <Link
-            href="/customer/bookings"
+            href="/dashboard/customer/bookings"
             className="mt-4 inline-flex text-sm font-semibold text-brand hover:underline"
           >
             View booking details

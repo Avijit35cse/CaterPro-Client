@@ -96,7 +96,7 @@ export default function CustomerBookingsPage() {
               header: "Details",
               render: (booking) => (
                 <Link
-                  href={`/customer/bookings/${booking.id}`}
+                  href={`/dashboard/customer/bookings/${booking.id}`}
                   className="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
                 >
                   Open

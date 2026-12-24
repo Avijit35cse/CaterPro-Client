@@ -85,7 +85,7 @@ export default async function CustomerBookingDetailPage({
         </div>
 
         <Link
-          href="/customer/bookings"
+          href="/dashboard/customer/bookings"
           className="btn-secondary w-fit"
         >
           Back to bookings
@@ -396,7 +396,7 @@ export default async function CustomerBookingDetailPage({
 
             {booking.eventProgress === "Completed" && !hasReview && (
               <Link
-                href="/customer/reviews"
+                href="/dashboard/customer/reviews"
                 className="mt-4 inline-flex text-sm font-semibold text-brand hover:underline"
               >
                 Go to review preview

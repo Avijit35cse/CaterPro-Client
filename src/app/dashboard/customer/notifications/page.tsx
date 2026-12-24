@@ -41,7 +41,7 @@ export default function CustomerNotificationsPage() {
               header: "Booking reference",
               render: (n) => (
                 <Link
-                  href={`/customer/bookings/${n.bookingId}`}
+                  href={`/dashboard/customer/bookings/${n.bookingId}`}
                   className="font-semibold text-brand hover:underline"
                 >
                   {n.bookingId}

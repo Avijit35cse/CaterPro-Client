@@ -55,7 +55,7 @@ export default function ManagerDashboardPage() {
         title="Your catering operations at a glance."
         description="Revenue Received counts only backend-verified successful payments. Failed attempts and completed events awaiting payment are shown separately."
         actions={
-          <Link href="/manager/bookings" className="btn-primary w-fit">
+          <Link href="/dashboard/manager/bookings" className="btn-primary w-fit">
             Review bookings
             <ArrowRightIcon className="h-4 w-4" />
           </Link>
@@ -172,7 +172,7 @@ export default function ManagerDashboardPage() {
               header: "Details",
               render: (booking) => (
                 <Link
-                  href={`/manager/bookings/${booking.id}`}
+                  href={`/dashboard/manager/bookings/${booking.id}`}
                   className="font-semibold text-brand hover:underline"
                 >
                   Open

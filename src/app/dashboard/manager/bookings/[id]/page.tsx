@@ -90,7 +90,7 @@ export default async function ManagerBookingDetailPage({
           </p>
         </div>
 
-        <Link href="/manager/bookings" className="btn-secondary w-fit">
+        <Link href="/dashboard/manager/bookings" className="btn-secondary w-fit">
           Back to bookings
         </Link>
       </div>

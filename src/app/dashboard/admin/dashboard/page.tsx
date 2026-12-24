@@ -50,7 +50,7 @@ export default function AdminDashboardPage() {
         title="Platform-wide activity at a glance."
         description="Demo statistics use backend-verified successful payments only for Revenue Received. Failed attempts and completed bookings awaiting payment are tracked separately."
         actions={
-          <Link href="/admin/bookings" className="btn-primary w-fit">
+          <Link href="/dashboard/admin/bookings" className="btn-primary w-fit">
             View bookings
             <ArrowRightIcon className="h-4 w-4" />
           </Link>

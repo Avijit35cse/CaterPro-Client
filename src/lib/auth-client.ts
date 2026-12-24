@@ -78,10 +78,10 @@ export async function getAuthProfile(token: string): Promise<AuthProfile> {
 export function getDashboardHrefForRole(role: AuthRole | null): string {
   switch (role) {
     case "Catering Manager":
-      return "/manager/dashboard";
+      return "/dashboard/manager/dashboard";
     case "Admin":
-      return "/admin/dashboard";
+      return "/dashboard/admin/dashboard";
     default:
-      return "/customer/dashboard";
+      return "/dashboard/customer/dashboard";
   }
 }

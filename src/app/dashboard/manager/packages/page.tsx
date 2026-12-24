@@ -21,7 +21,7 @@ export default function ManagerPackagesPage() {
         title="Your catering package catalog."
         description="Ownership-filtered package list preview. Manager-controlled availabilityStatus and Admin-controlled visibility are separate fields whose allowed values remain PENDING."
         actions={
-          <Link href="/manager/packages/new" className="btn-primary w-fit">
+          <Link href="/dashboard/manager/packages/new" className="btn-primary w-fit">
             New package preview
           </Link>
         }
@@ -77,7 +77,7 @@ export default function ManagerPackagesPage() {
               render: (pkg) => (
                 <div className="flex flex-wrap items-start gap-3">
                   <Link
-                    href={`/manager/packages/${pkg.id}/edit`}
+                    href={`/dashboard/manager/packages/${pkg.id}/edit`}
                     className="font-semibold text-brand hover:underline"
                   >
                     Edit

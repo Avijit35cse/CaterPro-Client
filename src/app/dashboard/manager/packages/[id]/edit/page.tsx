@@ -37,7 +37,7 @@ export default async function ManagerEditPackagePage({ params }: EditPackageProp
         title={`Edit ${pkg.name}`}
         description="Local draft editor pre-filled with demo data. No updates or deletions are performed."
         actions={
-          <Link href="/manager/packages" className="btn-secondary w-fit">
+          <Link href="/dashboard/manager/packages" className="btn-secondary w-fit">
             Back to packages
           </Link>
         }

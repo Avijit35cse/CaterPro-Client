@@ -49,7 +49,7 @@ export default function CustomerDashboardPage() {
         title="Your catering activity at a glance."
         description="Sample metrics and recent booking summaries shown separately for booking status, event progress, and booking payment outcome."
         actions={
-          <Link href="/customer/bookings" className="btn-primary w-fit">
+          <Link href="/dashboard/customer/bookings" className="btn-primary w-fit">
             View my bookings
             <ArrowRightIcon className="h-4 w-4" />
           </Link>
@@ -175,7 +175,7 @@ export default function CustomerDashboardPage() {
               header: "Details",
               render: (booking) => (
                 <Link
-                  href={`/customer/bookings/${booking.id}`}
+                  href={`/dashboard/customer/bookings/${booking.id}`}
                   className="font-semibold text-brand hover:underline"
                 >
                   View

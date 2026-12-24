@@ -198,7 +198,7 @@ export function ManagerBookingsTable() {
               header: "Details",
               render: (booking) => (
                 <Link
-                  href={`/manager/bookings/${booking.id}`}
+                  href={`/dashboard/manager/bookings/${booking.id}`}
                   className="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
                 >
                   Open
