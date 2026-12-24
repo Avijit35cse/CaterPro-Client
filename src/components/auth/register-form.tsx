@@ -1,8 +1,11 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { EyeIcon, EyeOffIcon, InfoIcon } from "@/components/ui/icons";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, type FormEvent } from "react";
+import { useAuth } from "@/components/auth/auth-provider";
+import { EyeIcon, EyeOffIcon, InfoIcon, SpinnerIcon } from "@/components/ui/icons";
 import { FormField } from "@/components/ui/form-field";
+import { authClient, getDashboardHrefForRole } from "@/lib/auth-client";
 
 type RegisterErrors = {
   name?: string;
@@ -12,24 +15,35 @@ type RegisterErrors = {
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_LENGTH = 128;
 
 export function RegisterForm() {
+  const router = useRouter();
+  const { user, role, isPending, isProfileLoading, refreshProfile } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<RegisterErrors>({});
-  const [notice, setNotice] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!isPending && !isProfileLoading && user) {
+      router.replace(getDashboardHrefForRole(role));
+    }
+  }, [isPending, isProfileLoading, user, role, router]);
 
   function clearError(field: keyof RegisterErrors) {
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: undefined }));
     }
-    setNotice(false);
+    setFormError(null);
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const nextErrors: RegisterErrors = {};
 
@@ -45,6 +59,10 @@ export function RegisterForm() {
 
     if (!password) {
       nextErrors.password = "Enter a password.";
+    } else if (password.length < MIN_PASSWORD_LENGTH) {
+      nextErrors.password = `Use at least ${MIN_PASSWORD_LENGTH} characters.`;
+    } else if (password.length > MAX_PASSWORD_LENGTH) {
+      nextErrors.password = `Use at most ${MAX_PASSWORD_LENGTH} characters.`;
     }
 
     if (!confirmPassword) {
@@ -54,16 +72,40 @@ export function RegisterForm() {
     }
 
     setErrors(nextErrors);
-    setNotice(Object.keys(nextErrors).length === 0);
+    setFormError(null);
+    if (Object.keys(nextErrors).length > 0) return;
+
+    setSubmitting(true);
+    try {
+      // Only permitted account fields are sent. The backend assigns the
+      // default Customer role; no role value is accepted from the client.
+      const { error } = await authClient.signUp.email({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+      });
+
+      if (error) {
+        setFormError(
+          error.message ?? "Unable to create your account. Please try again.",
+        );
+        return;
+      }
+
+      const profile = await refreshProfile();
+      router.replace(getDashboardHrefForRole(profile?.role ?? "Customer"));
+      router.refresh();
+    } catch {
+      setFormError(
+        "Unable to reach the authentication service. Please try again.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
-    <form
-      className="space-y-5"
-      noValidate
-      onSubmit={handleSubmit}
-      aria-describedby="auth-preview-note"
-    >
+    <form className="space-y-5" noValidate onSubmit={handleSubmit}>
       <FormField id="register-name" label="Name" error={errors.name}>
         <input
           id="register-name"
@@ -71,6 +113,7 @@ export function RegisterForm() {
           type="text"
           autoComplete="name"
           placeholder="Your full name"
+          disabled={submitting}
           className={`field-input ${errors.name ? "input-error" : ""}`}
           value={name}
           onChange={(event) => {
@@ -89,6 +132,7 @@ export function RegisterForm() {
           type="email"
           autoComplete="email"
           placeholder="you@example.com"
+          disabled={submitting}
           className={`field-input ${errors.email ? "input-error" : ""}`}
           value={email}
           onChange={(event) => {
@@ -103,7 +147,7 @@ export function RegisterForm() {
       <FormField
         id="register-password"
         label="Password"
-        hint="Password requirements will be enforced by backend authentication once connected."
+        hint={`Use ${MIN_PASSWORD_LENGTH}–${MAX_PASSWORD_LENGTH} characters.`}
         error={errors.password}
       >
         <div className="relative">
@@ -113,6 +157,7 @@ export function RegisterForm() {
             type={showPassword ? "text" : "password"}
             autoComplete="new-password"
             placeholder="Create a password"
+            disabled={submitting}
             className={`field-input pr-12 ${errors.password ? "input-error" : ""}`}
             value={password}
             onChange={(event) => {
@@ -129,7 +174,8 @@ export function RegisterForm() {
           />
           <button
             type="button"
-            className="absolute right-2 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-brand-soft hover:text-brand"
+            disabled={submitting}
+            className="absolute right-2 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-brand-soft hover:text-brand disabled:cursor-not-allowed disabled:opacity-60"
             onClick={() => setShowPassword((value) => !value)}
             aria-label={showPassword ? "Hide password" : "Show password"}
             aria-pressed={showPassword}
@@ -154,6 +200,7 @@ export function RegisterForm() {
           type={showPassword ? "text" : "password"}
           autoComplete="new-password"
           placeholder="Re-enter your password"
+          disabled={submitting}
           className={`field-input ${errors.confirmPassword ? "input-error" : ""}`}
           value={confirmPassword}
           onChange={(event) => {
@@ -167,18 +214,21 @@ export function RegisterForm() {
         />
       </FormField>
 
-      <button type="submit" className="btn-primary w-full">
-        Register
+      <button type="submit" disabled={submitting} className="btn-primary w-full">
+        {submitting && <SpinnerIcon className="h-4 w-4 animate-spin" />}
+        {submitting ? "Creating account…" : "Register"}
       </button>
 
-      {notice && (
-        <div className="status-note flex gap-3" role="status">
-          <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
-          <p>
-            <strong>Preview only.</strong> Your input passed basic client-side
-            checks. Registration is not connected yet, so no account was created
-            and no data was saved.
-          </p>
+      {submitting && (
+        <p className="text-center text-xs text-ink-muted" role="status">
+          Creating your Customer account…
+        </p>
+      )}
+
+      {formError && (
+        <div className="status-note flex gap-3" role="alert">
+          <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#a33f34]" />
+          <p>{formError}</p>
         </div>
       )}
     </form>

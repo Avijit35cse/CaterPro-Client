@@ -1,7 +1,13 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
+import { useAuth } from "@/components/auth/auth-provider";
+import { SpinnerIcon } from "@/components/ui/icons";
+import {
+  type AuthRole,
+  getDashboardHrefForRole,
+} from "@/lib/auth-client";
 import { getDashboardBreadcrumbs, type DashboardRole, DASHBOARD_NAV } from "@/lib/dashboard-nav";
 import { DashboardBreadcrumbs } from "./dashboard-breadcrumbs";
 import { DashboardHeader } from "./dashboard-header";
@@ -13,9 +19,18 @@ type DashboardShellProps = {
   children: ReactNode;
 };
 
+const EXPECTED_ROLE: Record<DashboardRole, AuthRole> = {
+  customer: "Customer",
+  manager: "Catering Manager",
+  admin: "Admin",
+};
+
 export function DashboardShell({ role, children }: DashboardShellProps) {
   const config = DASHBOARD_NAV[role];
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, role: authRole, isPending, isProfileLoading, profileError, refreshProfile } =
+    useAuth();
   const [open, setOpen] = useState(false);
   const [lastPathname, setLastPathname] = useState(pathname);
   const [restoreFocus, setRestoreFocus] = useState(false);
@@ -41,6 +56,71 @@ export function DashboardShell({ role, children }: DashboardShellProps) {
     setRestoreFocus(false);
     setOpen((value) => !value);
   }, []);
+
+  const expectedRole = EXPECTED_ROLE[role];
+  const isUnauthenticated = !isPending && !user;
+  const isWrongRole = user !== null && authRole !== null && authRole !== expectedRole;
+
+  useEffect(() => {
+    if (isPending) return;
+    if (isUnauthenticated) {
+      router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+      return;
+    }
+    if (isWrongRole && authRole) {
+      router.replace(getDashboardHrefForRole(authRole));
+    }
+  }, [isPending, isUnauthenticated, isWrongRole, authRole, pathname, router]);
+
+  if (isPending || isUnauthenticated || isWrongRole) {
+    return (
+      <main id="main-content" className="container-shell py-16">
+        <div className="surface-card mx-auto max-w-lg p-8 text-center">
+          <SpinnerIcon className="mx-auto h-6 w-6 animate-spin text-brand" />
+          <p className="mt-3 text-sm text-ink-muted" role="status">
+            {isWrongRole
+              ? "Redirecting to your dashboard…"
+              : isUnauthenticated
+                ? "Redirecting to log in…"
+                : "Checking your session…"}
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  if (!authRole) {
+    return (
+      <main id="main-content" className="container-shell py-16">
+        <div className="surface-card mx-auto max-w-lg p-8">
+          <h1 className="font-serif text-2xl text-ink">Account access</h1>
+          <p className="mt-3 text-sm leading-7 text-ink-muted" role="alert">
+            {profileError ??
+              "Your role could not be confirmed. Please try again before opening this workspace."}
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <button
+              type="button"
+              disabled={isProfileLoading}
+              onClick={() => void refreshProfile()}
+              className="btn-primary"
+            >
+              {isProfileLoading ? "Checking…" : "Try again"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                void router.push("/");
+              }}
+              className="btn-secondary"
+            >
+              Return home
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col">

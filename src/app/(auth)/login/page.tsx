@@ -14,7 +14,7 @@ export default function LoginPage() {
       <PageHeader
         kicker="Account access"
         title="Welcome back to CaterPro."
-        lead="Log in with your email and password to access your account once authentication is connected."
+        lead="Log in with your email and password to access your CaterPro account and role-based dashboard."
       />
 
       <section className="container-shell py-12 sm:py-16">
@@ -22,11 +22,11 @@ export default function LoginPage() {
           <div className="surface-card p-6 sm:p-8">
             <h2 className="font-serif text-2xl text-ink">Log in</h2>
             <p
-              id="auth-preview-note"
+              id="auth-note"
               className="mt-2 text-sm leading-7 text-ink-muted"
             >
-              Authentication UI preview. This form validates input locally and
-              does not send or store credentials.
+              Your session is kept across page reloads and can be ended securely
+              from the account menu.
             </p>
             <div className="mt-7">
               <LoginForm />

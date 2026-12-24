@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import type { RefObject } from "react";
+import { useAuth } from "@/components/auth/auth-provider";
 import { BrandMark } from "@/components/layout/brand-mark";
+import { ProfileMenu } from "@/components/layout/profile-menu";
 import { CloseIcon, MenuIcon } from "@/components/ui/icons";
 import type { DashboardNavConfig } from "@/lib/dashboard-nav";
 
@@ -21,13 +23,15 @@ export function DashboardHeader({
   buttonRef,
   onToggle,
 }: DashboardHeaderProps) {
+  const { user, role } = useAuth();
+
   return (
     <header className="sticky top-0 z-50 border-b border-line/80 bg-paper/95 backdrop-blur supports-[backdrop-filter]:bg-paper/85">
       <div className="container-shell flex min-h-[4.75rem] items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <BrandMark />
           <span className="hidden rounded-full border border-line bg-[#faf4eb] px-3 py-1 text-xs font-semibold text-ink-muted sm:inline-flex">
-            {config.roleLabel} workspace (demo)
+            {config.roleLabel} workspace
           </span>
         </div>
 
@@ -38,7 +42,15 @@ export function DashboardHeader({
           >
             Public site
           </Link>
-          <span className="demo-badge hidden sm:inline-flex">Auth not connected</span>
+          {user ? (
+            <ProfileMenu
+              compact
+              name={user.name}
+              email={user.email}
+              imageUrl={user.image}
+              role={role}
+            />
+          ) : null}
           <button
             ref={buttonRef}
             type="button"

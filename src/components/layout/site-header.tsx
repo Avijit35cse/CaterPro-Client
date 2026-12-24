@@ -1,17 +1,24 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { useAuth } from "@/components/auth/auth-provider";
+import { CloseIcon, MenuIcon, SpinnerIcon } from "@/components/ui/icons";
 import { PUBLIC_NAV_ITEMS } from "@/lib/site-data";
-import { CloseIcon, MenuIcon } from "@/components/ui/icons";
+import { getDashboardHrefForRole } from "@/lib/auth-client";
 import { BrandMark } from "./brand-mark";
+import { ProfileMenu } from "./profile-menu";
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, role, isPending, signOut } = useAuth();
   const [open, setOpen] = useState(false);
   const [lastPathname, setLastPathname] = useState(pathname);
   const [restoreFocus, setRestoreFocus] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
   const panelId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -71,6 +78,25 @@ export function SiteHeader() {
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
+  async function handleMobileSignOut() {
+    setSigningOut(true);
+    setSignOutError(null);
+    try {
+      await signOut();
+      closeMenu(false);
+      router.push("/");
+      router.refresh();
+    } catch (error) {
+      setSignOutError(
+        error instanceof Error ? error.message : "Unable to log out.",
+      );
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
+  const dashboardHref = getDashboardHrefForRole(role);
+
   return (
     <header className="sticky top-0 z-50 border-b border-line/80 bg-paper/95 backdrop-blur supports-[backdrop-filter]:bg-paper/85">
       <div className="container-shell">
@@ -96,18 +122,40 @@ export function SiteHeader() {
           </nav>
 
           <div className="hidden items-center gap-3 lg:flex">
-            <Link
-              href="/login"
-              aria-current={isActive("/login") ? "page" : undefined}
-              className={`px-3 py-2 text-[0.94rem] font-semibold transition-colors hover:text-brand ${
-                isActive("/login") ? "text-brand" : "text-ink-muted"
-              }`}
-            >
-              Log in
-            </Link>
-            <Link href="/register" className="btn-primary min-h-[2.75rem] px-5 py-2.5">
-              Register
-            </Link>
+            {isPending ? (
+              <span
+                className="inline-flex items-center gap-2 text-sm text-ink-muted"
+                role="status"
+              >
+                <SpinnerIcon className="h-4 w-4 animate-spin text-brand" />
+                Checking session
+              </span>
+            ) : user ? (
+              <ProfileMenu
+                name={user.name}
+                email={user.email}
+                imageUrl={user.image}
+                role={role}
+              />
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  aria-current={isActive("/login") ? "page" : undefined}
+                  className={`px-3 py-2 text-[0.94rem] font-semibold transition-colors hover:text-brand ${
+                    isActive("/login") ? "text-brand" : "text-ink-muted"
+                  }`}
+                >
+                  Log in
+                </Link>
+                <Link
+                  href="/register"
+                  className="btn-primary min-h-[2.75rem] px-5 py-2.5"
+                >
+                  Register
+                </Link>
+              </>
+            )}
           </div>
 
           <button
@@ -155,22 +203,56 @@ export function SiteHeader() {
               );
             })}
           </div>
-          <div className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
-            <Link
-              href="/login"
-              className="btn-secondary w-full"
-              onClick={() => closeMenu(false)}
-            >
-              Log in
-            </Link>
-            <Link
-              href="/register"
-              className="btn-primary w-full"
-              onClick={() => closeMenu(false)}
-            >
-              Register
-            </Link>
-          </div>
+          {isPending ? (
+            <p className="mt-4 flex items-center gap-2 border-t border-line pt-4 text-sm text-ink-muted" role="status">
+              <SpinnerIcon className="h-4 w-4 animate-spin text-brand" />
+              Checking session
+            </p>
+          ) : user ? (
+            <div className="mt-4 grid gap-3 border-t border-line pt-4">
+              <p className="text-sm font-semibold text-ink">
+                Signed in as <span className="text-brand">{user.name}</span>
+              </p>
+              <Link
+                href={dashboardHref}
+                className="btn-primary w-full"
+                onClick={() => closeMenu(false)}
+              >
+                Dashboard
+              </Link>
+              <button
+                type="button"
+                disabled={signingOut}
+                onClick={() => void handleMobileSignOut()}
+                className="btn-secondary w-full"
+              >
+                {signingOut && <SpinnerIcon className="h-4 w-4 animate-spin" />}
+                {signingOut ? "Logging out…" : "Log out"}
+              </button>
+              {signOutError && (
+                <p role="alert" className="text-xs text-[#a33f34]">
+                  {signOutError}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
+              <Link
+                href="/login"
+                className="btn-secondary w-full"
+                onClick={() => closeMenu(false)}
+              >
+                Log in
+              </Link>
+              <Link
+                href="/register"
+                className="btn-primary w-full"
+                onClick={() => closeMenu(false)}
+              >
+                Register
+              </Link>
+            </div>
+          )}
         </nav>
       </div>
     </header>

@@ -22,11 +22,11 @@ export default function RegisterPage() {
           <div className="surface-card p-6 sm:p-8">
             <h2 className="font-serif text-2xl text-ink">Customer registration</h2>
             <p
-              id="auth-preview-note"
+              id="auth-note"
               className="mt-2 text-sm leading-7 text-ink-muted"
             >
-              Registration UI preview. This form validates input locally and
-              does not create an account or save data.
+              Create your account to start exploring catering packages. Your
+              role is assigned by the server and cannot be self-selected.
             </p>
             <div className="mt-7">
               <RegisterForm />
