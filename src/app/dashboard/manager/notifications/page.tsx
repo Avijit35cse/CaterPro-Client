@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { DashboardDemoNotice } from "@/components/dashboard/dashboard-demo-notice";
 import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-header";
 import { EmptyState } from "@/components/dashboard/empty-state";
 
@@ -11,7 +10,6 @@ export const metadata: Metadata = {
 export default function ManagerNotificationsPage() {
   return (
     <div className="space-y-8">
-      <DashboardDemoNotice role="manager" />
       <DashboardPageHeader
         eyebrow="Notifications"
         title="Manager notification history is not defined."

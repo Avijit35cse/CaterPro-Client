@@ -1,464 +1,253 @@
+"use client";
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { DashboardDemoNotice } from "@/components/dashboard/dashboard-demo-notice";
+import { useState } from "react";
+import { useAuth } from "@/components/auth/auth-provider";
+import { ConfirmationDialog } from "@/components/dashboard/confirmation-dialog";
+import { DashboardError, DashboardLoading } from "@/components/dashboard/dashboard-states";
 import { DataTable } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
-import { CheckIcon } from "@/components/ui/icons";
-import {
-  DEMO_MANAGER_BOOKINGS,
-  DEMO_MANAGER_PAYMENT_ATTEMPTS,
-  getDemoManagerBookingById,
-  type DemoEventProgress,
-} from "@/lib/dashboard-demo-data";
+import { SpinnerIcon } from "@/components/ui/icons";
+import { useToast } from "@/components/ui/toast-provider";
+import { describeApiError } from "@/lib/api-client";
+import { getBookingById, getBookingPaymentAttempts } from "@/lib/customer-client";
+import type { BookingDto, PaymentAttemptDto } from "@/lib/domain-types";
 import { formatBdt } from "@/lib/format";
+import { decideBooking, updateEventProgress } from "@/lib/manager-client";
+import { useApiResource } from "@/lib/use-api-resource";
 
-type ManagerBookingDetailProps = {
-  params: Promise<{ id: string }>;
+export const metadata: Metadata = {
+  title: "Manage Booking",
+  description: "Catering manager booking decision and event progress.",
 };
 
-const NORMAL_PROGRESS: DemoEventProgress[] = [
-  "Not Started",
-  "Preparation",
-  "In Progress",
-  "Completed",
-];
+const PROGRESS_SEQUENCE = ["Not Started", "Preparation", "In Progress", "Completed"] as const;
 
-export function generateStaticParams() {
-  return DEMO_MANAGER_BOOKINGS.map((booking) => ({
-    id: booking.id,
-  }));
+type NextProgress = "Preparation" | "In Progress" | "Completed";
+
+export default function ManagerBookingDetailPage({
+  params,
+}: {
+  readonly params: Promise<{ id: string }>;
+}) {
+  return <ManagerBookingLoader params={params} />;
 }
 
-export async function generateMetadata({
-  params,
-}: ManagerBookingDetailProps): Promise<Metadata> {
-  const { id } = await params;
-  const booking = getDemoManagerBookingById(id);
+function ManagerBookingLoader({ params }: { readonly params: Promise<{ id: string }> }) {
+  const { role } = useAuth();
+  const isManager = role === "Catering Manager";
+  const [busy, setBusy] = useState<string | null>(null);
+  const { showToast } = useToast();
 
-  return {
-    title: booking
-      ? `Manage booking ${booking.id} (Demo)`
-      : "Booking not found",
-  };
-}
+  const bookingResource = useApiResource<BookingDto>(
+    async () => {
+      const { id } = await params;
+      return getBookingById(id);
+    },
+    [],
+    isManager,
+  );
 
-export default async function ManagerBookingDetailPage({
-  params,
-}: ManagerBookingDetailProps) {
-  const { id } = await params;
+  const attemptsResource = useApiResource<PaymentAttemptDto[]>(
+    async () => {
+      const { id } = await params;
+      return getBookingPaymentAttempts(id);
+    },
+    [],
+    isManager,
+  );
 
-  const booking = getDemoManagerBookingById(id);
+  if (!isManager) return <DashboardLoading label="Confirming your role..." />;
+  if (bookingResource.loading) return <DashboardLoading label="Loading booking..." />;
+  if (bookingResource.error) {
+    return <DashboardError message={bookingResource.error} onRetry={() => void bookingResource.reload()} />;
+  }
+  const booking = bookingResource.data;
+  if (!booking) return <DashboardError message="Booking not found." />;
 
-  if (!booking) {
-    notFound();
+  const currentIndex = PROGRESS_SEQUENCE.indexOf(
+    booking.eventProgress as (typeof PROGRESS_SEQUENCE)[number],
+  );
+  const nextProgress: NextProgress | null =
+    booking.bookingStatus === "Confirmed" &&
+    currentIndex >= 0 &&
+    currentIndex < PROGRESS_SEQUENCE.length - 1
+      ? (PROGRESS_SEQUENCE[currentIndex + 1] as NextProgress)
+      : null;
+
+  async function handleDecision(decision: "Accept" | "Reject") {
+    setBusy(decision);
+    const result = await decideBooking(booking!.id, decision);
+    setBusy(null);
+    if (!result.ok) {
+      showToast({ tone: "error", title: "Decision failed", description: describeApiError(result) });
+      return;
+    }
+    showToast({
+      tone: decision === "Accept" ? "success" : "info",
+      title: decision === "Accept" ? "Booking confirmed" : "Booking rejected",
+    });
+    await bookingResource.reload();
   }
 
-  const attempts = DEMO_MANAGER_PAYMENT_ATTEMPTS.filter(
-    (attempt) => attempt.bookingId === booking.id,
-  );
-
-  const isPending = booking.bookingStatus === "Pending";
-  const isConfirmed = booking.bookingStatus === "Confirmed";
-
-  const currentProgressIndex = NORMAL_PROGRESS.indexOf(
-    booking.eventProgress,
-  );
-
-  const nextProgress =
-    isConfirmed &&
-    currentProgressIndex >= 0 &&
-    currentProgressIndex < NORMAL_PROGRESS.length - 1
-      ? NORMAL_PROGRESS[currentProgressIndex + 1]
-      : null;
+  async function handleProgress() {
+    if (!nextProgress) return;
+    setBusy("progress");
+    const result = await updateEventProgress(booking!.id, nextProgress);
+    setBusy(null);
+    if (!result.ok) {
+      showToast({ tone: "error", title: "Progress update failed", description: describeApiError(result) });
+      return;
+    }
+    showToast({ tone: "success", title: `Event progress: ${result.data.eventProgress}` });
+    await bookingResource.reload();
+  }
 
   return (
     <div className="space-y-8">
-      <DashboardDemoNotice role="manager" />
-
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="section-kicker">Booking details (demo)</p>
-
+          <p className="section-kicker">Booking {booking.bookingReference}</p>
           <h1 className="mt-2 font-serif text-[clamp(1.75rem,4vw,2.5rem)] leading-tight text-ink">
-            {booking.packageName}
+            {booking.packageSnapshot.packageName}
           </h1>
-
           <p className="mt-2 text-sm text-ink-muted">
-            Demo reference: {booking.id} · Customer: {booking.customerLabel}
+            Customer: {booking.customerSnapshot?.name ?? "Customer"}
           </p>
         </div>
-
         <Link href="/dashboard/manager/bookings" className="btn-secondary w-fit">
           Back to bookings
         </Link>
       </div>
 
-      <section
-        className="surface-card p-6 sm:p-7"
-        aria-labelledby="manager-state-title"
-      >
-        <h2
-          id="manager-state-title"
-          className="font-serif text-2xl text-ink"
-        >
-          Booking and event state
+      <section className="surface-card p-6 sm:p-7" aria-labelledby="manager-decision-title">
+        <h2 id="manager-decision-title" className="font-serif text-2xl text-ink">
+          Decision and event progress
         </h2>
-
         <dl className="mt-5 grid gap-4 sm:grid-cols-3">
           <div>
-            <dt className="text-xs font-bold uppercase tracking-[0.08em] text-ink-muted">
-              Booking status
-            </dt>
-            <dd className="mt-2">
-              <StatusBadge label={booking.bookingStatus} />
-            </dd>
+            <dt className="field-label">Booking status</dt>
+            <dd><StatusBadge label={booking.bookingStatus} /></dd>
           </div>
-
           <div>
-            <dt className="text-xs font-bold uppercase tracking-[0.08em] text-ink-muted">
-              Event progress
-            </dt>
-            <dd className="mt-2">
-              <StatusBadge label={booking.eventProgress} />
-            </dd>
+            <dt className="field-label">Event progress</dt>
+            <dd><StatusBadge label={booking.eventProgress} /></dd>
           </div>
-
           <div>
-            <dt className="text-xs font-bold uppercase tracking-[0.08em] text-ink-muted">
-              Booking payment outcome
-            </dt>
-            <dd className="mt-2">
-              <StatusBadge label={booking.paymentOutcome} />
+            <dt className="field-label">Payment outcome</dt>
+            <dd><StatusBadge label={booking.bookingPaymentOutcome} /></dd>
+          </div>
+        </dl>
+
+        <div className="mt-6 flex flex-wrap gap-3">
+          {booking.bookingStatus === "Pending" && (
+            <>
+              <ConfirmationDialog
+                triggerLabel="Reject request"
+                title="Reject this booking request?"
+                description="Only Pending bookings can be accepted or rejected. No price negotiation is available."
+                confirmLabel="Confirm rejection"
+                busy={busy === "Reject"}
+                onConfirm={() => handleDecision("Reject")}
+              />
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={busy !== null}
+                onClick={() => void handleDecision("Accept")}
+              >
+                {busy === "Accept" && <SpinnerIcon className="h-4 w-4 animate-spin" />}
+                Accept and confirm
+              </button>
+            </>
+          )}
+
+          {nextProgress && (
+            <ConfirmationDialog
+              triggerLabel={`Advance progress to ${nextProgress}`}
+              title={`Move event progress to ${nextProgress}?`}
+              description={
+                nextProgress === "Completed"
+                  ? "Completion enables customer full payment and reviews, while booking status stays Confirmed."
+                  : "Progress follows the normal sequence Not Started -> Preparation -> In Progress -> Completed."
+              }
+              confirmLabel={`Set ${nextProgress}`}
+              busy={busy === "progress"}
+              onConfirm={handleProgress}
+            />
+          )}
+        </div>
+        <p className="field-hint mt-4">
+          Managers cannot mark payments as paid, cancel bookings, or change immutable pricing
+          snapshots.
+        </p>
+      </section>
+
+      <section className="surface-card p-6 sm:p-7" aria-labelledby="booking-info-title">
+        <h2 id="booking-info-title" className="font-serif text-2xl text-ink">
+          Event and immutable pricing snapshot
+        </h2>
+        <dl className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div>
+            <dt className="field-label">Event type</dt>
+            <dd className="text-sm">{booking.event.eventType}</dd>
+          </div>
+          <div>
+            <dt className="field-label">Event date</dt>
+            <dd className="text-sm">{booking.event.eventDate.slice(0, 10)}</dd>
+          </div>
+          <div>
+            <dt className="field-label">Location</dt>
+            <dd className="text-sm">{booking.event.location}</dd>
+          </div>
+          <div>
+            <dt className="field-label">Guest count</dt>
+            <dd className="text-sm">{booking.pricingSnapshot.guestCount}</dd>
+          </div>
+          <div>
+            <dt className="field-label">Snapshot price per person</dt>
+            <dd className="text-sm">{formatBdt(Number(booking.pricingSnapshot.pricePerPerson) || 0)}</dd>
+          </div>
+          <div>
+            <dt className="field-label">Immutable total</dt>
+            <dd className="text-sm font-semibold">
+              {formatBdt(Number(booking.pricingSnapshot.totalAmount) || 0)} {booking.pricingSnapshot.currency}
             </dd>
           </div>
+          {booking.event.specialRequirements && (
+            <div className="sm:col-span-2 lg:col-span-3">
+              <dt className="field-label">Special requirements</dt>
+              <dd className="text-sm text-ink-muted">{booking.event.specialRequirements}</dd>
+            </div>
+          )}
         </dl>
       </section>
 
-      <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
-        <div className="space-y-6">
-          <section
-            className="surface-card p-6 sm:p-7"
-            aria-labelledby="manager-event-title"
-          >
-            <h2
-              id="manager-event-title"
-              className="font-serif text-2xl text-ink"
-            >
-              Customer and event details
-            </h2>
-
-            <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="text-ink-muted">Customer</dt>
-                <dd className="mt-1 font-semibold">
-                  {booking.customerLabel}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-ink-muted">Catering manager</dt>
-                <dd className="mt-1 font-semibold">
-                  {booking.managerLabel}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-ink-muted">Event type</dt>
-                <dd className="mt-1 font-semibold">
-                  {booking.eventType}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-ink-muted">Event date</dt>
-                <dd className="mt-1 font-semibold">
-                  {booking.eventDate}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-ink-muted">Event location</dt>
-                <dd className="mt-1">
-                  {booking.eventLocation}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-ink-muted">Guest count</dt>
-                <dd className="mt-1">
-                  {booking.guestCount} guests
-                </dd>
-              </div>
-
-              <div className="sm:col-span-2">
-                <dt className="text-ink-muted">Special requirements</dt>
-                <dd className="mt-1">
-                  {booking.specialRequirements}
-                </dd>
-              </div>
-            </dl>
-          </section>
-
-          <section
-            className="surface-card p-6 sm:p-7"
-            aria-labelledby="manager-menu-title"
-          >
-            <h2
-              id="manager-menu-title"
-              className="font-serif text-2xl text-ink"
-            >
-              Demo package menu highlights
-            </h2>
-
-            <ul className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-              {booking.menuHighlights.map((item) => (
-                <li key={item} className="flex items-start gap-2">
-                  <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section
-            className="space-y-4"
-            aria-labelledby="manager-attempts-title"
-          >
-            <h2
-              id="manager-attempts-title"
-              className="font-serif text-2xl text-ink"
-            >
-              Payment attempt history
-            </h2>
-
-            <DataTable
-              caption="Demo payment attempts — read-only for managers"
-              getRowKey={(attempt) => attempt.id}
-              rows={attempts}
-              empty="No demo payment attempts are recorded for this booking."
-              columns={[
-                {
-                  key: "id",
-                  header: "Internal transaction ID",
-                  render: (attempt) => (
-                    <span className="font-mono text-xs">
-                      {attempt.internalTransactionId}
-                    </span>
-                  ),
-                },
-                {
-                  key: "amount",
-                  header: "Amount",
-                  render: (attempt) => formatBdt(attempt.amount),
-                },
-                {
-                  key: "status",
-                  header: "Attempt status",
-                  render: (attempt) => (
-                    <StatusBadge label={attempt.attemptStatus} />
-                  ),
-                },
-                {
-                  key: "stripe",
-                  header: "Stripe identifier",
-                  render: (attempt) => attempt.stripeIdentifier,
-                },
-                {
-                  key: "date",
-                  header: "Created",
-                  render: (attempt) => attempt.createdAt,
-                },
-              ]}
-            />
-
-            <p className="field-hint">
-              Revenue Received counts verified successful attempts only.
-              Managers cannot manually mark bookings or attempts as paid.
-            </p>
-          </section>
-        </div>
-
-        <aside className="space-y-6 lg:sticky lg:top-24">
-          <section
-            className="surface-card p-6 sm:p-7"
-            aria-labelledby="manager-snapshot-title"
-          >
-            <h2
-              id="manager-snapshot-title"
-              className="font-serif text-2xl text-ink"
-            >
-              Immutable booking snapshot
-            </h2>
-
-            <dl className="mt-5 space-y-4 text-sm">
-              <div className="flex justify-between gap-4 border-b border-line pb-4">
-                <dt className="text-ink-muted">
-                  Price per person at booking
-                </dt>
-                <dd className="font-semibold">
-                  {formatBdt(booking.priceSnapshotPerPerson)}
-                </dd>
-              </div>
-
-              <div className="flex justify-between gap-4 border-b border-line pb-4">
-                <dt className="text-ink-muted">
-                  Guest count at booking
-                </dt>
-                <dd className="font-semibold">
-                  {booking.guestCount}
-                </dd>
-              </div>
-
-              <div className="flex justify-between gap-4">
-                <dt className="text-ink-muted">Calculated total</dt>
-                <dd className="font-semibold">
-                  {formatBdt(booking.totalSnapshotAmount)}
-                </dd>
-              </div>
-            </dl>
-
-            <p className="field-hint mt-4">
-              Read-only. No price negotiation, quotation, or per-booking
-              override is available.
-            </p>
-          </section>
-
-          {isPending && (
-            <section
-              className="surface-card p-6 sm:p-7"
-              aria-labelledby="decision-title"
-            >
-              <h2
-                id="decision-title"
-                className="font-serif text-2xl text-ink"
-              >
-                Pending decision preview
-              </h2>
-
-              <p className="mt-2 text-sm leading-7 text-ink-muted">
-                Accept sets Booking Status = Confirmed and Event Progress =
-                Not Started. Reject sets Booking Status = Rejected and Event
-                Progress = Not Applicable. Ownership and Pending state are
-                revalidated server-side.
-              </p>
-
-              <div className="mt-5 flex flex-col gap-3">
-                <button
-                  type="button"
-                  className="btn-primary w-full"
-                  disabled
-                >
-                  Accept request (not connected)
-                </button>
-
-                <button
-                  type="button"
-                  className="btn-secondary w-full"
-                  disabled
-                >
-                  Reject request (not connected)
-                </button>
-              </div>
-
-              <p className="field-hint">
-                No decision is recorded and the booking amount cannot be
-                changed.
-              </p>
-            </section>
-          )}
-
-          {isConfirmed && (
-            <section
-              className="surface-card p-6 sm:p-7"
-              aria-labelledby="progress-title"
-            >
-              <h2
-                id="progress-title"
-                className="font-serif text-2xl text-ink"
-              >
-                Event progress sequence
-              </h2>
-
-              <p className="mt-2 text-sm text-ink-muted">
-                Normal sequence only. Skipped, reverse, or exception
-                transitions are not supported.
-              </p>
-
-              <ol className="mt-5 space-y-3">
-                {NORMAL_PROGRESS.map((step, index) => {
-                  const current = step === booking.eventProgress;
-                  const done = currentProgressIndex > index;
-
-                  return (
-                    <li
-                      key={step}
-                      className="flex items-center gap-3 text-sm"
-                    >
-                      <span
-                        className={`inline-flex h-6 w-6 items-center justify-center rounded-full border text-xs font-bold ${
-                          current
-                            ? "border-brand bg-brand text-white"
-                            : done
-                              ? "border-[#b9d8c4] bg-[#e9f4ec] text-[#1c5b3d]"
-                              : "border-line bg-[#faf4eb] text-ink-muted"
-                        }`}
-                      >
-                        {done ? (
-                          <CheckIcon className="h-3.5 w-3.5" />
-                        ) : (
-                          index + 1
-                        )}
-                      </span>
-
-                      <span
-                        className={
-                          current
-                            ? "font-semibold text-ink"
-                            : "text-ink-muted"
-                        }
-                      >
-                        {step}
-                      </span>
-
-                      {current && (
-                        <StatusBadge label="Current" tone="info" />
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
-
-              {nextProgress ? (
-                <div className="mt-6 space-y-3 border-t border-line pt-5">
-                  <button
-                    type="button"
-                    className="btn-primary w-full"
-                    disabled
-                  >
-                    {nextProgress === "Completed"
-                      ? "Complete event (not connected)"
-                      : `Advance to ${nextProgress} (not connected)`}
-                  </button>
-
-                  <p className="field-hint">
-                    {nextProgress === "Completed"
-                      ? "Completion is allowed only from In Progress; Booking Status remains Confirmed and enables customer payment eligibility. No manual paid action is available."
-                      : "Only the immediate next step in the normal sequence is offered."}
-                  </p>
-                </div>
-              ) : (
-                <p className="status-note mt-6">
-                  Event delivery is complete in this demo preview. Customer
-                  full payment eligibility follows backend-verified
-                  processing rules.
-                </p>
-              )}
-            </section>
-          )}
-        </aside>
-      </div>
+      <section className="space-y-4" aria-labelledby="manager-attempts-title">
+        <h2 id="manager-attempts-title" className="font-serif text-2xl text-ink">
+          Payment attempts
+        </h2>
+        {attemptsResource.loading ? (
+          <DashboardLoading label="Loading payment attempts..." />
+        ) : attemptsResource.error ? (
+          <DashboardError message={attemptsResource.error} onRetry={() => void attemptsResource.reload()} />
+        ) : (
+          <DataTable
+            caption="Payment attempts for this booking"
+            getRowKey={(attempt) => attempt.id}
+            rows={attemptsResource.data ?? []}
+            empty="No payment attempts have been created for this booking."
+            columns={[
+              { key: "transaction", header: "Internal transaction ID", render: (a) => <span className="font-mono text-xs">{a.internalTransactionId}</span> },
+              { key: "amount", header: "Amount", render: (a) => `${formatBdt(Number(a.amount) || 0)} ${a.currency}` },
+              { key: "status", header: "Attempt status", render: (a) => <StatusBadge label={a.attemptStatus} /> },
+              { key: "initiated", header: "Initiated", render: (a) => a.initiatedAt.slice(0, 16).replace("T", " ") },
+              { key: "verified", header: "Verified", render: (a) => a.verifiedAt ? a.verifiedAt.slice(0, 16).replace("T", " ") : "N/A" },
+            ]}
+          />
+        )}
+      </section>
     </div>
   );
 }

@@ -1,23 +1,21 @@
 import type { Metadata } from "next";
-import { DashboardDemoNotice } from "@/components/dashboard/dashboard-demo-notice";
 import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-header";
-import { PackageEditorPreview } from "@/components/dashboard/package-editor-preview";
+import { PackageEditor } from "@/components/dashboard/package-editor";
 
 export const metadata: Metadata = {
   title: "New Package",
-  description: "Manager package creation layout preview.",
+  description: "Create a fixed-price catering package.",
 };
 
 export default function ManagerNewPackagePage() {
   return (
     <div className="space-y-8">
-      <DashboardDemoNotice role="manager" />
       <DashboardPageHeader
         eyebrow="Package creation"
         title="Create a fixed-price catering package."
-        description="Preview of package fields and the embedded menu item editor. No package is created or stored."
+        description="Enter package details and embedded menu items. The backend stores the package under your authenticated manager account."
       />
-      <PackageEditorPreview mode="new" />
+      <PackageEditor mode="new" />
     </div>
   );
 }
