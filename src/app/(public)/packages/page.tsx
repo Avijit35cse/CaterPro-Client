@@ -1,60 +1,147 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { PackageCard } from "@/components/packages/package-card";
-import { PackageFilterPreview } from "@/components/packages/package-filter-preview";
-import { DemoNotice } from "@/components/ui/demo-notice";
+import { PackageFilters } from "@/components/packages/package-filters";
+import { CatalogMessage, PackagesLoadingSkeleton } from "@/components/ui/catalog-states";
 import { PageHeader } from "@/components/ui/page-header";
-import { DEMO_FEATURED_PACKAGES } from "@/lib/site-data";
+import {
+  firstSearchParam,
+  getCategories,
+  getPackages,
+  type CatalogQuery,
+} from "@/lib/catalog-client";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Catering Packages",
   description: "Browse catering packages on CaterPro.",
 };
 
-export default function PackagesPage() {
+type PackagesPageProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+const ALLOWED_QUERY_KEYS = [
+  "search",
+  "categoryId",
+  "minPrice",
+  "maxPrice",
+  "sort",
+  "page",
+  "limit",
+] as const;
+
+async function PackagesResults({
+  catalogQuery,
+}: {
+  readonly catalogQuery: CatalogQuery;
+}) {
+  const [categoriesResult, packagesResult] = await Promise.all([
+    getCategories({ limit: "100" }),
+    getPackages(catalogQuery),
+  ]);
+
+  const initial = {
+    search: catalogQuery.search ?? "",
+    categoryId: catalogQuery.categoryId ?? "",
+    minPrice: catalogQuery.minPrice ?? "",
+    maxPrice: catalogQuery.maxPrice ?? "",
+    sort: catalogQuery.sort ?? "createdAtDesc",
+    page: Number(catalogQuery.page ?? "1") || 1,
+  };
+  const categories = categoriesResult.ok ? categoriesResult.data : [];
+  const meta = packagesResult.ok ? (packagesResult.meta?.pagination ?? null) : null;
+
+  const errorDetails =
+    !packagesResult.ok && packagesResult.details
+      ? `${packagesResult.message} ${packagesResult.details
+          .map((detail) => `${detail.field}: ${detail.message}`)
+          .join(" ")}`
+      : null;
+
+  return (
+    <section className="container-shell space-y-8 py-12 sm:py-16">
+      {categoriesResult.ok ? null : (
+        <CatalogMessage
+          title="Categories are temporarily unavailable"
+          description={categoriesResult.message}
+        />
+      )}
+
+      <Suspense fallback={null}>
+        <PackageFilters
+          key={JSON.stringify(catalogQuery)}
+          categories={categories}
+          initial={initial}
+          meta={meta}
+          resultCount={packagesResult.ok ? packagesResult.data.length : 0}
+          isPending={false}
+        />
+      </Suspense>
+
+      {!packagesResult.ok ? (
+        <CatalogMessage
+          title={
+            packagesResult.status === 422
+              ? "Invalid search or filter options"
+              : "Packages are temporarily unavailable"
+          }
+          description={errorDetails ?? packagesResult.message}
+          action={{ label: "Reset filters", href: "/packages" }}
+        />
+      ) : packagesResult.data.length === 0 ? (
+        <CatalogMessage
+          title="No packages found"
+          description="No packages match the current search or filters. Try clearing filters or searching another term."
+          action={{ label: "Clear filters", href: "/packages" }}
+        />
+      ) : (
+        <div>
+          <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 className="font-serif text-2xl text-ink">Catering packages</h2>
+              <p className="mt-1 text-sm text-ink-muted">
+                Showing {packagesResult.data.length} of {meta?.total ?? packagesResult.data.length}{" "}
+                {meta?.total === 1 ? "package" : "packages"}.
+              </p>
+            </div>
+            <p className="text-xs text-ink-muted">Prices shown are per person in BDT.</p>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {packagesResult.data.map((pkg) => (
+              <PackageCard key={pkg.id} pkg={pkg} />
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export default async function PackagesPage({ searchParams }: PackagesPageProps) {
+  const rawParams = await searchParams;
+  const query: Record<string, string> = {};
+  for (const key of ALLOWED_QUERY_KEYS) {
+    const value = firstSearchParam(rawParams[key]);
+    if (value !== undefined && value !== "") {
+      query[key] = value;
+    }
+  }
+  const catalogQuery: CatalogQuery = query;
+
   return (
     <main id="main-content">
       <PageHeader
         kicker="Catering services"
         title="Explore catering packages."
-        lead="Compare fixed-price packages by per-person price, minimum guest requirement, and category. Live listings will appear when the package API is connected."
-        badge={
-          <div className="demo-badge w-fit">
-            <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
-            Demo preview data
-          </div>
-        }
+        lead="Compare fixed-price packages by per-person price, minimum guest requirement, and category using live catalog data."
       />
 
-      <section className="container-shell space-y-8 py-12 sm:py-16">
-        <DemoNotice>
-          The {DEMO_FEATURED_PACKAGES.length} packages below are temporary sample
-          layouts for visual preview only. They are not live CaterPro offers,
-          availability, ratings, or prices. Package visibility and availability
-          rules are not yet confirmed or applied.
-        </DemoNotice>
-
-        <PackageFilterPreview />
-
-        <div>
-          <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h2 className="font-serif text-2xl text-ink">All demo packages</h2>
-              <p className="mt-1 text-sm text-ink-muted">
-                Showing {DEMO_FEATURED_PACKAGES.length} demo packages.
-              </p>
-            </div>
-            <p className="text-xs text-ink-muted">
-              No live package results are loaded.
-            </p>
-          </div>
-
-          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-            {DEMO_FEATURED_PACKAGES.map((pkg) => (
-              <PackageCard key={pkg.id} pkg={pkg} />
-            ))}
-          </div>
-        </div>
-      </section>
+      <Suspense fallback={<PackagesLoadingSkeleton />}>
+        <PackagesResults catalogQuery={catalogQuery} />
+      </Suspense>
     </main>
   );
 }

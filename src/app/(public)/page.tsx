@@ -1,8 +1,12 @@
+import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { PackageCard } from "@/components/packages/package-card";
+import { CatalogCardGridSkeleton, CatalogMessage } from "@/components/ui/catalog-states";
 import { ArrowRightIcon, CheckIcon } from "@/components/ui/icons";
-import { DEMO_FEATURED_PACKAGES } from "@/lib/site-data";
+import { getFeaturedPackages } from "@/lib/catalog-client";
+
+export const dynamic = "force-dynamic";
 
 const HOW_IT_WORKS = [
   {
@@ -146,29 +150,23 @@ export default function Home() {
                 Packages designed for memorable events.
               </h2>
               <p className="section-lead mt-4">
-                Explore sample package layouts below. Live package listings will
-                appear here when the service is connected.
+                Explore catering packages featured by CaterPro managers, with
+                clear per-person pricing and minimum guest requirements.
               </p>
-            </div>
-            <div className="demo-badge w-fit">
-              <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
-              Demo preview data
             </div>
           </div>
 
-          <div className="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-            {DEMO_FEATURED_PACKAGES.slice(0, 3).map((pkg) => (
-              <PackageCard key={pkg.id} pkg={pkg} />
-            ))}
-          </div>
+          <Suspense fallback={<div className="mt-10"><CatalogCardGridSkeleton /></div>}>
+            <FeaturedPackages />
+          </Suspense>
 
           <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-ink-muted">
-              Prices shown are sample BDT values for visual preview only and are not
-              live package offers.
+              Prices are fixed per person in BDT. Final booking totals are
+              calculated by the backend from the package price at booking time.
             </p>
             <Link href="/packages" className="btn-secondary w-fit">
-              View all demo packages
+              View all packages
               <ArrowRightIcon className="h-4 w-4" />
             </Link>
           </div>
@@ -246,5 +244,40 @@ export default function Home() {
         </div>
       </section>
     </main>
+  );
+}
+
+async function FeaturedPackages() {
+  const featuredResult = await getFeaturedPackages({ limit: "3" });
+
+  if (!featuredResult.ok) {
+    return (
+      <div className="mt-10">
+        <CatalogMessage
+          title="Featured packages are temporarily unavailable"
+          description={featuredResult.message}
+        />
+      </div>
+    );
+  }
+
+  if (featuredResult.data.length === 0) {
+    return (
+      <div className="mt-10">
+        <CatalogMessage
+          title="No featured packages yet"
+          description="Featured packages will appear here once managers mark packages as featured."
+          action={{ label: "Browse all packages", href: "/packages" }}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+      {featuredResult.data.map((pkg) => (
+        <PackageCard key={pkg.id} pkg={pkg} />
+      ))}
+    </div>
   );
 }
