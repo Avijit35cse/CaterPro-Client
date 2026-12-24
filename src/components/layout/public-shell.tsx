@@ -1,4 +1,6 @@
+
 import type { ReactNode } from "react";
+import { CaterProAssistant } from "./caterpro-assistant";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 
@@ -8,6 +10,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
       <SiteHeader />
       <div className="flex-1">{children}</div>
       <SiteFooter />
+      <CaterProAssistant />
     </div>
   );
 }
