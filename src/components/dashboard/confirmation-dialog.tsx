@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 type ConfirmationDialogProps = {
   triggerLabel: string;
   title: string;
   description: string;
   confirmLabel: string;
-  previewNote: string;
+  previewNote?: string;
+  onConfirm?: () => void | Promise<void>;
+  busy?: boolean;
 };
 
 export function ConfirmationDialog({
@@ -16,6 +18,8 @@ export function ConfirmationDialog({
   description,
   confirmLabel,
   previewNote,
+  onConfirm,
+  busy = false,
 }: ConfirmationDialogProps) {
   const [open, setOpen] = useState(false);
   const [restoreFocus, setRestoreFocus] = useState(false);
@@ -24,10 +28,14 @@ export function ConfirmationDialog({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
 
-  function close(returnFocus: boolean) {
-    setRestoreFocus(returnFocus);
-    setOpen(false);
-  }
+  const close = useCallback(
+    (returnFocus: boolean) => {
+      if (busy) return;
+      setRestoreFocus(returnFocus);
+      setOpen(false);
+    },
+    [busy],
+  );
 
   useEffect(() => {
     if (!open) {
@@ -44,7 +52,14 @@ export function ConfirmationDialog({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, restoreFocus]);
+  }, [open, restoreFocus, close]);
+
+  async function handleConfirm() {
+    if (!onConfirm) return;
+    await onConfirm();
+    setRestoreFocus(false);
+    setOpen(false);
+  }
 
   return (
     <>
@@ -80,20 +95,28 @@ export function ConfirmationDialog({
             <p id={descriptionId} className="mt-3 text-sm leading-7 text-ink-muted">
               {description}
             </p>
-            <div className="status-note mt-4" role="note">
-              <strong>Preview only.</strong> {previewNote}
-            </div>
+            {previewNote && (
+              <div className="status-note mt-4" role="note">
+                <strong>Preview only.</strong> {previewNote}
+              </div>
+            )}
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
               <button
                 ref={cancelRef}
                 type="button"
                 className="btn-secondary"
+                disabled={busy}
                 onClick={() => close(true)}
               >
                 Cancel
               </button>
-              <button type="button" className="btn-primary" disabled>
-                {confirmLabel}
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={!onConfirm || busy}
+                onClick={() => void handleConfirm()}
+              >
+                {busy ? "Working..." : confirmLabel}
               </button>
             </div>
           </div>

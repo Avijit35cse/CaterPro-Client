@@ -8,8 +8,8 @@ export type DataTableColumn<T> = {
 };
 
 type DataTableProps<T> = {
-  columns: DataTableColumn<T>[];
-  rows: T[];
+  columns: readonly DataTableColumn<T>[];
+  rows: readonly T[];
   getRowKey: (row: T) => string;
   caption?: string;
   empty?: ReactNode;

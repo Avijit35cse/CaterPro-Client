@@ -1,0 +1,276 @@
+/** Canonical API DTO types mirroring `Server/src/modules/shared/dto.ts`. */
+
+export type BookingStatus = "Pending" | "Confirmed" | "Rejected" | "Cancelled";
+export type EventProgress =
+  | "Not Applicable"
+  | "Not Started"
+  | "Preparation"
+  | "In Progress"
+  | "Completed";
+export type AttemptStatus = "Pending" | "Paid" | "Failed" | "Refunded";
+export type BookingPaymentOutcome = "Awaiting Payment" | "Paid";
+export type ReadState = "Unread" | "Read";
+export type UserRole = "Customer" | "Catering Manager" | "Admin";
+export type ManagerAccessStatus = "Pending" | "Approved" | "Rejected";
+
+export type BookingDto = {
+  readonly id: string;
+  readonly bookingReference: string;
+  readonly customerId: string;
+  readonly managerId: string;
+  readonly packageId: string;
+  readonly pricingSnapshot: {
+    readonly pricePerPerson: string;
+    readonly guestCount: number;
+    readonly totalAmount: string;
+    readonly currency: string;
+    readonly calculatedAt: string;
+  };
+  readonly event: {
+    readonly eventDate: string;
+    readonly eventType: string;
+    readonly location: string;
+    readonly specialRequirements?: string;
+  };
+  readonly bookingStatus: BookingStatus;
+  readonly eventProgress: EventProgress;
+  readonly bookingPaymentOutcome: BookingPaymentOutcome;
+  readonly verifiedPayment?: {
+    readonly paymentAttemptId: string;
+    readonly amount: string;
+    readonly verifiedAt: string;
+  };
+  readonly packageSnapshot: {
+    readonly packageName: string;
+    readonly description?: string;
+    readonly categoryName?: string;
+    readonly menuItems: readonly {
+      readonly menuItemId: string;
+      readonly name: string;
+      readonly foodCategory: string;
+      readonly description?: string;
+    }[];
+    readonly managerBusiness?: Readonly<Record<string, string>>;
+  };
+  readonly customerSnapshot?: Readonly<Record<string, string>>;
+  readonly bookingStatusHistory?: readonly {
+    readonly from: string | null;
+    readonly to: string;
+    readonly changedAt: string;
+    readonly changedBy: string;
+  }[];
+  readonly eventProgressHistory?: readonly {
+    readonly from: string | null;
+    readonly to: string;
+    readonly changedAt: string;
+    readonly changedBy: string;
+  }[];
+  readonly createdAt: string;
+  readonly updatedAt: string;
+};
+
+export type PaymentAttemptDto = {
+  readonly id: string;
+  readonly internalTransactionId: string;
+  readonly bookingId: string;
+  readonly customerId: string;
+  readonly managerId: string;
+  readonly amount: string;
+  readonly currency: string;
+  readonly provider: string;
+  readonly attemptStatus: AttemptStatus;
+  readonly stripeIdentifier?: string;
+  readonly initiatedAt: string;
+  readonly verifiedAt?: string;
+  readonly failedAt?: string;
+  readonly verification?: {
+    readonly verifiedByBackend?: boolean;
+    readonly verifiedAmount?: string;
+    readonly bookingReferenceChecked?: boolean;
+    readonly internalIdMatched?: boolean;
+  };
+  readonly createdAt: string;
+  readonly updatedAt: string;
+};
+
+export type NotificationDto = {
+  readonly id: string;
+  readonly customerId: string;
+  readonly eventType: string;
+  readonly message: string;
+  readonly readState: ReadState;
+  readonly readAt?: string;
+  readonly context?: {
+    readonly bookingId?: string;
+    readonly paymentAttemptId?: string;
+  };
+  readonly createdAt: string;
+  readonly updatedAt: string;
+};
+
+export type ReviewDto = {
+  readonly id: string;
+  readonly bookingId: string;
+  readonly customerId: string;
+  readonly packageId?: string;
+  readonly managerId?: string;
+  readonly rating: number;
+  readonly text?: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+};
+
+export type ProfileDto = {
+  readonly id: string;
+  readonly name?: string;
+  readonly email?: string;
+  readonly profile?: {
+    readonly contactNumber?: string;
+    readonly address?: string;
+    readonly imageUrl?: string;
+  };
+  readonly businessProfile?: {
+    readonly businessName?: string;
+    readonly description?: string;
+    readonly contactNumber?: string;
+    readonly address?: string;
+    readonly imageUrl?: string;
+  };
+};
+
+export type CountBucket = { readonly key: string; readonly count: number };
+export type MonthlyRevenueBucket = {
+  readonly month: string;
+  readonly revenueReceived: string;
+  readonly successfulTransactions: number;
+};
+
+export type CustomerDashboardDto = {
+  readonly totalBookings: number;
+  readonly pendingRequests: number;
+  readonly confirmedBookings: number;
+  readonly completedEvents: number;
+  readonly totalAmountPaid: string;
+  readonly recentBookings: readonly BookingDto[];
+  readonly bookingStatusDistribution: readonly CountBucket[];
+  readonly eventProgressDistribution: readonly CountBucket[];
+  readonly monthlyRevenue: readonly MonthlyRevenueBucket[];
+};
+
+export type ManagerDashboardDto = {
+  readonly totalPackages: number;
+  readonly totalBookingRequests: number;
+  readonly confirmedBookings: number;
+  readonly completedEvents: number;
+  readonly revenueReceived: string;
+  readonly completedBookingsAwaitingPayment: number;
+  readonly paymentSummary: {
+    readonly revenueReceived: string;
+    readonly successfulTransactions: number;
+    readonly failedAttempts: number;
+    readonly attemptStatusDistribution: readonly CountBucket[];
+  };
+  readonly bookingStatusDistribution: readonly CountBucket[];
+  readonly eventProgressDistribution: readonly CountBucket[];
+  readonly monthlyRevenue: readonly MonthlyRevenueBucket[];
+  readonly popularPackages: readonly {
+    readonly packageId: string;
+    readonly packageName: string;
+    readonly bookingCount: number;
+  }[];
+};
+
+export type AdminDashboardDto = {
+  readonly totalCustomers: number;
+  readonly totalManagers: number;
+  readonly totalPackages: number;
+  readonly totalBookings: number;
+  readonly totalBookingsByManager: readonly {
+    readonly managerId: string;
+    readonly totalBookings: number;
+  }[];
+  readonly totalCompletedEvents: number;
+  readonly revenueReceived: string;
+  readonly awaitingPaymentSummary: { readonly count: number };
+  readonly failedAttemptsSummary: { readonly count: number };
+  readonly bookingStatusDistribution: readonly CountBucket[];
+  readonly eventProgressDistribution: readonly CountBucket[];
+  readonly attemptStatusDistribution: readonly CountBucket[];
+  readonly monthlyRevenue: readonly MonthlyRevenueBucket[];
+  readonly popularPackages: readonly {
+    readonly packageId: string;
+    readonly packageName: string;
+    readonly bookingCount: number;
+  }[];
+};
+
+export type PackageDto = {
+  readonly id: string;
+  readonly managerId: string;
+  readonly categoryId: string;
+  readonly name: string;
+  readonly shortDescription: string;
+  readonly description: string;
+  readonly images: readonly string[];
+  readonly pricePerPerson: string;
+  readonly minimumGuestCount: number;
+  readonly menuItems: readonly {
+    readonly menuItemId: string;
+    readonly name: string;
+    readonly foodCategory: string;
+    readonly description?: string;
+    readonly imageUrl?: string;
+  }[];
+  readonly additionalInformation?: string;
+  readonly isFeatured?: boolean;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+};
+
+export type CategoryDto = {
+  readonly id: string;
+  readonly name: string;
+  readonly description?: string;
+  readonly imageOrIcon?: string;
+  readonly createdAt?: string;
+  readonly updatedAt?: string;
+};
+
+export type UserSummaryDto = {
+  readonly id: string;
+  readonly name?: string;
+  readonly email?: string;
+  readonly role?: UserRole;
+  readonly profile?: ProfileDto["profile"];
+  readonly businessProfile?: ProfileDto["businessProfile"];
+  readonly managerActive?: boolean;
+};
+
+export type ManagerAccessRequestDto = {
+  readonly id: string;
+  readonly userId: string;
+  readonly requestedRole: string;
+  readonly status: ManagerAccessStatus;
+  readonly submittedAt: string;
+  readonly review?: {
+    readonly decidedBy: string;
+    readonly decidedAt: string;
+  };
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly user?: UserSummaryDto;
+};
+
+export type PaymentInitiationDto = {
+  readonly attemptId: string;
+  readonly internalTransactionId: string;
+  readonly amount: string;
+  readonly currency: string;
+  readonly provider: string;
+  readonly attemptStatus: AttemptStatus;
+  readonly paymentFlowDescriptor: {
+    readonly checkoutUrl: string | null;
+    readonly stripeSessionId: string;
+    readonly settlementCurrency?: string;
+  };
+};

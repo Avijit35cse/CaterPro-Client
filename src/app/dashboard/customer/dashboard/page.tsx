@@ -1,53 +1,49 @@
+"use client";
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DashboardDemoNotice } from "@/components/dashboard/dashboard-demo-notice";
+import { useAuth } from "@/components/auth/auth-provider";
 import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-header";
+import {
+  DashboardError,
+  DashboardLoading,
+  DistributionBars,
+  MonthlyRevenueChart,
+} from "@/components/dashboard/dashboard-states";
 import { DataTable } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { SummaryCard } from "@/components/dashboard/summary-card";
 import { ArrowRightIcon } from "@/components/ui/icons";
-import {
-  DEMO_CUSTOMER_BOOKINGS,
-  DEMO_CUSTOMER_PAYMENT_ATTEMPTS,
-} from "@/lib/dashboard-demo-data";
+import { getCustomerDashboard } from "@/lib/customer-client";
+import type { CustomerDashboardDto } from "@/lib/domain-types";
 import { formatBdt } from "@/lib/format";
+import { useApiResource } from "@/lib/use-api-resource";
 
 export const metadata: Metadata = {
   title: "Customer Dashboard",
-  description: "Customer booking and payment summary preview.",
+  description: "Customer booking and payment summary.",
 };
 
 export default function CustomerDashboardPage() {
-  const bookings = DEMO_CUSTOMER_BOOKINGS;
-  const totalBookings = bookings.length;
+  const { role } = useAuth();
+  const isCustomer = role === "Customer";
+  const { data, loading, error, reload } = useApiResource<CustomerDashboardDto>(
+    getCustomerDashboard,
+    [],
+    isCustomer,
+  );
 
-  const pendingRequests = bookings.filter(
-    (booking) => booking.bookingStatus === "Pending",
-  ).length;
-
-  const confirmedBookings = bookings.filter(
-    (booking) => booking.bookingStatus === "Confirmed",
-  ).length;
-
-  const completedEvents = bookings.filter(
-    (booking) => booking.eventProgress === "Completed",
-  ).length;
-
-  const totalPaid = DEMO_CUSTOMER_PAYMENT_ATTEMPTS.filter(
-    (attempt) => attempt.attemptStatus === "Paid",
-  ).reduce((sum, attempt) => sum + attempt.amount, 0);
-
-  const recentBookings = bookings.slice(0, 5);
+  if (!isCustomer) return <DashboardLoading label="Confirming your role..." />;
+  if (loading) return <DashboardLoading label="Loading your booking summary..." />;
+  if (error) return <DashboardError message={error} onRetry={() => void reload()} />;
+  if (!data) return <DashboardError message="No dashboard data was returned." onRetry={() => void reload()} />;
 
   return (
     <div className="space-y-8">
-      <DashboardDemoNotice role="customer" />
-
       <DashboardPageHeader
         eyebrow="Customer overview"
         title="Your catering activity at a glance."
-        description="Sample metrics and recent booking summaries shown separately for booking status, event progress, and booking payment outcome."
+        description="Booking status, event progress, and verified payment totals are loaded directly from your account."
         actions={
           <Link href="/dashboard/customer/bookings" className="btn-primary w-fit">
             View my bookings
@@ -57,118 +53,77 @@ export default function CustomerDashboardPage() {
       />
 
       <section aria-labelledby="customer-summary-title">
-        <h2
-          id="customer-summary-title"
-          className="mb-4 text-base font-bold text-ink"
-        >
-          Demo summary metrics
+        <h2 id="customer-summary-title" className="mb-4 text-base font-bold text-ink">
+          Summary metrics
         </h2>
-
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-          <SummaryCard
-            label="Total bookings"
-            value={totalBookings}
-            hint="Demo booking records"
-          />
-
-          <SummaryCard
-            label="Pending requests"
-            value={pendingRequests}
-            hint="Booking Status = Pending"
-          />
-
-          <SummaryCard
-            label="Confirmed bookings"
-            value={confirmedBookings}
-            hint="Booking Status = Confirmed"
-          />
-
-          <SummaryCard
-            label="Completed events"
-            value={completedEvents}
-            hint="Event Progress = Completed"
-          />
-
+          <SummaryCard label="Total bookings" value={data.totalBookings} hint="Your booking requests" />
+          <SummaryCard label="Pending requests" value={data.pendingRequests} hint="Booking Status = Pending" />
+          <SummaryCard label="Confirmed bookings" value={data.confirmedBookings} hint="Booking Status = Confirmed" />
+          <SummaryCard label="Completed events" value={data.completedEvents} hint="Event Progress = Completed" />
           <SummaryCard
             label="Total amount paid"
-            value={formatBdt(totalPaid)}
-            hint="Backend-verified successful demo payments only"
+            value={formatBdt(Number(data.totalAmountPaid) || 0)}
+            hint="Backend-verified payments only"
           />
         </div>
       </section>
 
-      <section
-        aria-labelledby="customer-recent-title"
-        className="space-y-4"
-      >
+      <section aria-labelledby="customer-recent-title" className="space-y-4">
         <div>
-          <h2
-            id="customer-recent-title"
-            className="font-serif text-2xl text-ink"
-          >
+          <h2 id="customer-recent-title" className="font-serif text-2xl text-ink">
             Recent booking summaries
           </h2>
-
           <p className="mt-1 text-sm text-ink-muted">
-            Booking status, event progress, and payment outcome are separate
-            fields. Sample BDT amounts come from immutable demo booking-time
-            price snapshots.
+            Booking status, event progress, and payment outcome are separate fields.
           </p>
         </div>
 
         <DataTable
-          caption="Demo recent bookings — no live records loaded"
+          caption="Recent bookings"
           getRowKey={(booking) => booking.id}
-          rows={recentBookings}
+          rows={data.recentBookings}
+          empty="You have not submitted any booking requests yet."
           columns={[
             {
               key: "package",
               header: "Package / event",
               render: (booking) => (
                 <div>
-                  <p className="font-semibold">{booking.packageName}</p>
-                  <p className="text-xs text-ink-muted">
-                    {booking.eventType}
-                  </p>
+                  <p className="font-semibold">{booking.packageSnapshot.packageName}</p>
+                  <p className="text-xs text-ink-muted">{booking.event.eventType}</p>
                 </div>
               ),
             },
             {
               key: "date",
               header: "Event date",
-              render: (booking) => booking.eventDate,
+              render: (booking) => booking.event.eventDate.slice(0, 10),
             },
             {
               key: "guests",
               header: "Guests",
-              render: (booking) => booking.guestCount,
+              render: (booking) => booking.pricingSnapshot.guestCount,
             },
             {
               key: "total",
               header: "Snapshot total",
-              render: (booking) =>
-                formatBdt(booking.totalSnapshotAmount),
+              render: (booking) => formatBdt(Number(booking.pricingSnapshot.totalAmount) || 0),
             },
             {
               key: "status",
               header: "Booking status",
-              render: (booking) => (
-                <StatusBadge label={booking.bookingStatus} />
-              ),
+              render: (booking) => <StatusBadge label={booking.bookingStatus} />,
             },
             {
               key: "progress",
               header: "Event progress",
-              render: (booking) => (
-                <StatusBadge label={booking.eventProgress} />
-              ),
+              render: (booking) => <StatusBadge label={booking.eventProgress} />,
             },
             {
               key: "payment",
               header: "Payment outcome",
-              render: (booking) => (
-                <StatusBadge label={booking.paymentOutcome} />
-              ),
+              render: (booking) => <StatusBadge label={booking.bookingPaymentOutcome} />,
             },
             {
               key: "action",
@@ -185,6 +140,18 @@ export default function CustomerDashboardPage() {
           ]}
         />
       </section>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <DistributionBars
+          title="Booking status distribution"
+          buckets={data.bookingStatusDistribution}
+        />
+        <DistributionBars
+          title="Event progress distribution"
+          buckets={data.eventProgressDistribution}
+        />
+      </div>
+      <MonthlyRevenueChart buckets={data.monthlyRevenue} />
     </div>
   );
 }

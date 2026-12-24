@@ -1,410 +1,428 @@
+"use client";
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState, type FormEvent } from "react";
+import { useAuth } from "@/components/auth/auth-provider";
 import { ConfirmationDialog } from "@/components/dashboard/confirmation-dialog";
-import { DashboardDemoNotice } from "@/components/dashboard/dashboard-demo-notice";
+import { DashboardError, DashboardLoading } from "@/components/dashboard/dashboard-states";
 import { DataTable } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
-import { CheckIcon } from "@/components/ui/icons";
+import { InfoIcon, SpinnerIcon } from "@/components/ui/icons";
+import { FormField } from "@/components/ui/form-field";
+import { useToast } from "@/components/ui/toast-provider";
+import { describeApiError } from "@/lib/api-client";
 import {
-  DEMO_CUSTOMER_BOOKINGS,
-  DEMO_CUSTOMER_PAYMENT_ATTEMPTS,
-  DEMO_CUSTOMER_REVIEWS,
-  getDemoCustomerBookingById,
-} from "@/lib/dashboard-demo-data";
+  cancelBooking,
+  getBookingById,
+  getBookingPaymentAttempts,
+  initiatePayment,
+  submitReview,
+  verifyPaymentAttempt,
+} from "@/lib/customer-client";
+import type { BookingDto, PaymentAttemptDto, PaymentInitiationDto } from "@/lib/domain-types";
 import { formatBdt } from "@/lib/format";
+import { useApiResource } from "@/lib/use-api-resource";
 
-type BookingDetailProps = {
-  params: Promise<{ id: string }>;
+export const metadata: Metadata = {
+  title: "Booking details",
+  description: "Customer booking details, payments, and review.",
 };
 
-export function generateStaticParams() {
-  return DEMO_CUSTOMER_BOOKINGS.map((booking) => ({
-    id: booking.id,
-  }));
-}
-
-export async function generateMetadata({
-  params,
-}: BookingDetailProps): Promise<Metadata> {
-  const { id } = await params;
-  const booking = getDemoCustomerBookingById(id);
-
-  return {
-    title: booking
-      ? `Booking ${booking.id} (Demo)`
-      : "Booking not found",
-  };
-}
-
-export default async function CustomerBookingDetailPage({
-  params,
-}: BookingDetailProps) {
-  const { id } = await params;
-
-  const booking = getDemoCustomerBookingById(id);
-
-  if (!booking) {
-    notFound();
+function newIdempotencyKey(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
   }
+  return `cp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
 
-  const attempts = DEMO_CUSTOMER_PAYMENT_ATTEMPTS.filter(
-    (attempt) => attempt.bookingId === booking.id,
+function BookingDetailContent({ bookingId }: { readonly bookingId: string }) {
+  const { role } = useAuth();
+  const { showToast } = useToast();
+  const isCustomer = role === "Customer";
+  const searchParams = useSearchParams();
+  const paymentReturn = searchParams.get("payment");
+  const [pendingAction, setPendingAction] = useState<string | null>(null);
+  const [checkout, setCheckout] = useState<PaymentInitiationDto | null>(null);
+  const [rating, setRating] = useState("5");
+  const [reviewText, setReviewText] = useState("");
+
+  const bookingResource = useApiResource<BookingDto>(
+    () => getBookingById(bookingId),
+    [bookingId],
+    isCustomer,
+  );
+  const attemptsResource = useApiResource<PaymentAttemptDto[]>(
+    () => getBookingPaymentAttempts(bookingId),
+    [bookingId],
+    isCustomer,
   );
 
-  const hasVerifiedPayment =
-    booking.paymentOutcome === "Paid (verified demo)";
+  if (!isCustomer) return <DashboardLoading label="Confirming your role..." />;
+  if (bookingResource.loading) return <DashboardLoading label="Loading booking..." />;
+  if (bookingResource.error) {
+    return <DashboardError message={bookingResource.error} onRetry={() => void bookingResource.reload()} />;
+  }
+  const booking = bookingResource.data;
+  if (!booking) return <DashboardError message="Booking not found." />;
 
-  const isPending = booking.bookingStatus === "Pending";
-
+  const attempts = attemptsResource.data ?? [];
   const isEligibleForPayment =
     booking.bookingStatus === "Confirmed" &&
     booking.eventProgress === "Completed" &&
-    !hasVerifiedPayment;
+    booking.bookingPaymentOutcome !== "Paid";
 
-  const hasReview = DEMO_CUSTOMER_REVIEWS.some(
-    (review) => review.bookingId === booking.id,
-  );
+  async function handleCancel() {
+    setPendingAction("cancel");
+    const result = await cancelBooking(bookingId);
+    setPendingAction(null);
+    if (!result.ok) {
+      showToast({ tone: "error", title: "Cancellation failed", description: describeApiError(result) });
+      return;
+    }
+    showToast({ tone: "success", title: "Booking cancelled" });
+    await bookingResource.reload();
+  }
+
+  async function handleInitiatePayment() {
+    setPendingAction("payment");
+    const result = await initiatePayment(bookingId, newIdempotencyKey());
+    setPendingAction(null);
+    if (!result.ok) {
+      showToast({ tone: "error", title: "Payment could not start", description: describeApiError(result) });
+      return;
+    }
+    setCheckout(result.data);
+    showToast({
+      tone: "info",
+      title: "Payment attempt created",
+      description: "Complete the Stripe Checkout flow, then verify with the backend.",
+    });
+    await attemptsResource.reload();
+  }
+
+  async function handleVerifyPayment(attemptId: string) {
+    setPendingAction("verify");
+    const result = await verifyPaymentAttempt(attemptId);
+    setPendingAction(null);
+    if (!result.ok) {
+      showToast({ tone: "error", title: "Verification failed", description: describeApiError(result) });
+      return;
+    }
+    if (result.data.attemptStatus === "Paid") {
+      showToast({ tone: "success", title: "Payment verified by backend" });
+      setCheckout(null);
+    } else {
+      showToast({
+        tone: "info",
+        title: "Not paid yet",
+        description: `Attempt status is ${result.data.attemptStatus}.`,
+      });
+    }
+    await Promise.all([bookingResource.reload(), attemptsResource.reload()]);
+  }
+
+  async function handleReview(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPendingAction("review");
+    const result = await submitReview(bookingId, {
+      rating: Number(rating),
+      ...(reviewText.trim() ? { text: reviewText.trim() } : {}),
+    });
+    setPendingAction(null);
+    if (!result.ok) {
+      showToast({ tone: "error", title: "Review could not be submitted", description: describeApiError(result) });
+      return;
+    }
+    showToast({ tone: "success", title: "Review submitted" });
+    setReviewText("");
+  }
 
   return (
     <div className="space-y-8">
-      <DashboardDemoNotice role="customer" />
-
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="section-kicker">Booking details (demo)</p>
-
+          <p className="section-kicker">Booking {booking.bookingReference}</p>
           <h1 className="mt-2 font-serif text-[clamp(1.75rem,4vw,2.5rem)] leading-tight text-ink">
-            {booking.packageName}
+            {booking.packageSnapshot.packageName}
           </h1>
-
           <p className="mt-2 text-sm text-ink-muted">
-            Demo reference: {booking.id} · Created {booking.createdAt}
+            Submitted {booking.createdAt.slice(0, 10)}
           </p>
         </div>
-
-        <Link
-          href="/dashboard/customer/bookings"
-          className="btn-secondary w-fit"
-        >
+        <Link href="/dashboard/customer/bookings" className="btn-secondary w-fit">
           Back to bookings
         </Link>
       </div>
 
-      <section
-        aria-labelledby="booking-state-title"
-        className="surface-card p-6 sm:p-7"
-      >
-        <h2
-          id="booking-state-title"
-          className="font-serif text-2xl text-ink"
-        >
+      {paymentReturn === "returned" && (
+        <div className="status-note flex gap-3" role="status">
+          <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
+          <p>
+            You returned from Stripe Checkout. A redirect alone never marks a payment
+            as paid; use &quot;Verify with backend&quot; on a payment attempt below to
+            confirm the result with Stripe&apos;s server-side API.
+          </p>
+        </div>
+      )}
+      {paymentReturn === "cancelled" && (
+        <div className="status-note flex gap-3" role="status">
+          <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-ink-muted" />
+          <p>Stripe Checkout was cancelled. No payment was recorded.</p>
+        </div>
+      )}
+
+      <section className="surface-card p-6 sm:p-7" aria-labelledby="booking-state-title">
+        <h2 id="booking-state-title" className="font-serif text-2xl text-ink">
           Status and progress
         </h2>
-
         <p className="mt-2 text-sm text-ink-muted">
-          Booking status, event progress, and payment outcome are
-          independent fields.
+          Booking status, event progress, and payment outcome are independent fields.
         </p>
-
         <dl className="mt-5 grid gap-4 sm:grid-cols-3">
           <div>
             <dt className="text-xs font-bold uppercase tracking-[0.08em] text-ink-muted">
               Booking status
             </dt>
-            <dd className="mt-2">
-              <StatusBadge label={booking.bookingStatus} />
-            </dd>
+            <dd className="mt-2"><StatusBadge label={booking.bookingStatus} /></dd>
           </div>
-
           <div>
             <dt className="text-xs font-bold uppercase tracking-[0.08em] text-ink-muted">
               Event progress
             </dt>
-            <dd className="mt-2">
-              <StatusBadge label={booking.eventProgress} />
-            </dd>
+            <dd className="mt-2"><StatusBadge label={booking.eventProgress} /></dd>
           </div>
-
           <div>
             <dt className="text-xs font-bold uppercase tracking-[0.08em] text-ink-muted">
-              Booking payment outcome
+              Payment outcome
             </dt>
-            <dd className="mt-2">
-              <StatusBadge label={booking.paymentOutcome} />
-            </dd>
+            <dd className="mt-2"><StatusBadge label={booking.bookingPaymentOutcome} /></dd>
           </div>
         </dl>
+
+        <div className="mt-6 flex flex-wrap gap-3">
+          {booking.bookingStatus === "Pending" && (
+            <ConfirmationDialog
+              triggerLabel="Cancel request"
+              title="Cancel this booking request?"
+              description="Only Pending bookings can be cancelled. This action cannot be undone."
+              confirmLabel="Confirm cancellation"
+              busy={pendingAction === "cancel"}
+              onConfirm={handleCancel}
+            />
+          )}
+          {isEligibleForPayment && (
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={pendingAction === "payment"}
+              onClick={() => void handleInitiatePayment()}
+            >
+              {pendingAction === "payment" && <SpinnerIcon className="h-4 w-4 animate-spin" />}
+              Start full payment
+            </button>
+          )}
+        </div>
       </section>
 
-      <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
-        <div className="space-y-6">
-          <section
-            className="surface-card p-6 sm:p-7"
-            aria-labelledby="event-details-title"
-          >
-            <h2
-              id="event-details-title"
-              className="font-serif text-2xl text-ink"
-            >
-              Event details
-            </h2>
-
-            <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="text-ink-muted">Event type</dt>
-                <dd className="mt-1 font-semibold text-ink">
-                  {booking.eventType}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-ink-muted">Event date</dt>
-                <dd className="mt-1 font-semibold text-ink">
-                  {booking.eventDate}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-ink-muted">Event location</dt>
-                <dd className="mt-1 font-semibold text-ink">
-                  {booking.eventLocation}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-ink-muted">Expected guest count</dt>
-                <dd className="mt-1 font-semibold text-ink">
-                  {booking.guestCount} guests
-                </dd>
-              </div>
-
-              <div className="sm:col-span-2">
-                <dt className="text-ink-muted">Special requirements</dt>
-                <dd className="mt-1 text-ink">
-                  {booking.specialRequirements}
-                </dd>
-              </div>
-            </dl>
-          </section>
-
-          <section
-            className="surface-card p-6 sm:p-7"
-            aria-labelledby="menu-details-title"
-          >
-            <h2
-              id="menu-details-title"
-              className="font-serif text-2xl text-ink"
-            >
-              Demo package menu highlights
-            </h2>
-
-            <ul className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-              {booking.menuHighlights.map((item) => (
-                <li key={item} className="flex items-start gap-2">
-                  <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section
-            className="space-y-4"
-            aria-labelledby="attempts-title"
-          >
-            <div>
-              <h2
-                id="attempts-title"
-                className="font-serif text-2xl text-ink"
+      {checkout && (
+        <section className="surface-card p-6 sm:p-7" aria-labelledby="checkout-title">
+          <h2 id="checkout-title" className="font-serif text-2xl text-ink">
+            Stripe Checkout ready
+          </h2>
+          <p className="mt-2 text-sm text-ink-muted">
+            Attempt {checkout.internalTransactionId} · Amount {formatBdt(Number(checkout.amount) || 0)}{" "}
+            {checkout.currency} · Settlement currency {checkout.paymentFlowDescriptor.settlementCurrency ?? "configured on server"}
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            {checkout.paymentFlowDescriptor.checkoutUrl && (
+              <a
+                href={checkout.paymentFlowDescriptor.checkoutUrl}
+                className="btn-primary w-fit"
+                rel="noopener noreferrer"
               >
-                Payment attempt history
-              </h2>
+                Continue to Stripe Checkout
+              </a>
+            )}
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={pendingAction === "verify"}
+              onClick={() => void handleVerifyPayment(checkout.attemptId)}
+            >
+              {pendingAction === "verify" && <SpinnerIcon className="h-4 w-4 animate-spin" />}
+              Verify with backend
+            </button>
+          </div>
+        </section>
+      )}
 
-              <p className="mt-1 text-sm text-ink-muted">
-                Individual attempt statuses are separate from the booking
-                payment outcome. Failed attempts remain visible in history.
-              </p>
+      <section className="surface-card p-6 sm:p-7" aria-labelledby="booking-details-title">
+        <h2 id="booking-details-title" className="font-serif text-2xl text-ink">
+          Event and pricing snapshot
+        </h2>
+        <dl className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div>
+            <dt className="field-label">Event type</dt>
+            <dd className="text-sm">{booking.event.eventType}</dd>
+          </div>
+          <div>
+            <dt className="field-label">Event date</dt>
+            <dd className="text-sm">{booking.event.eventDate.slice(0, 10)}</dd>
+          </div>
+          <div>
+            <dt className="field-label">Location</dt>
+            <dd className="text-sm">{booking.event.location}</dd>
+          </div>
+          <div>
+            <dt className="field-label">Guest count</dt>
+            <dd className="text-sm">{booking.pricingSnapshot.guestCount}</dd>
+          </div>
+          <div>
+            <dt className="field-label">Snapshot price per person</dt>
+            <dd className="text-sm">{formatBdt(Number(booking.pricingSnapshot.pricePerPerson) || 0)}</dd>
+          </div>
+          <div>
+            <dt className="field-label">Immutable total</dt>
+            <dd className="text-sm font-semibold">
+              {formatBdt(Number(booking.pricingSnapshot.totalAmount) || 0)} {booking.pricingSnapshot.currency}
+            </dd>
+          </div>
+          {booking.event.specialRequirements && (
+            <div className="sm:col-span-2 lg:col-span-3">
+              <dt className="field-label">Special requirements</dt>
+              <dd className="text-sm text-ink-muted">{booking.event.specialRequirements}</dd>
             </div>
+          )}
+        </dl>
 
-            <DataTable
-              caption="Demo payment attempts — no live transactions"
-              getRowKey={(attempt) => attempt.id}
-              rows={attempts}
-              empty="No demo payment attempts are recorded for this booking."
-              columns={[
-                {
-                  key: "id",
-                  header: "Internal transaction ID",
-                  render: (attempt) => (
-                    <span className="font-mono text-xs">
-                      {attempt.internalTransactionId}
+        <h3 className="mt-7 font-serif text-xl text-ink">Booked menu</h3>
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {booking.packageSnapshot.menuItems.map((item) => (
+            <li key={item.menuItemId} className="rounded-xl border border-line bg-paper/60 px-3 py-2 text-sm">
+              <span className="font-semibold">{item.name}</span>
+              <span className="ml-2 text-xs text-ink-muted">{item.foodCategory}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="space-y-4" aria-labelledby="attempts-title">
+        <h2 id="attempts-title" className="font-serif text-2xl text-ink">
+          Payment attempts
+        </h2>
+        {attemptsResource.loading ? (
+          <DashboardLoading label="Loading payment attempts..." />
+        ) : attemptsResource.error ? (
+          <DashboardError message={attemptsResource.error} onRetry={() => void attemptsResource.reload()} />
+        ) : (
+          <DataTable
+            caption="Payment attempts for this booking"
+            getRowKey={(attempt) => attempt.id}
+            rows={attempts}
+            empty="No payment attempts have been created for this booking."
+            columns={[
+              {
+                key: "transaction",
+                header: "Internal transaction ID",
+                render: (attempt) => <span className="font-mono text-xs">{attempt.internalTransactionId}</span>,
+              },
+              {
+                key: "amount",
+                header: "Amount",
+                render: (attempt) => `${formatBdt(Number(attempt.amount) || 0)} ${attempt.currency}`,
+              },
+              {
+                key: "status",
+                header: "Attempt status",
+                render: (attempt) => <StatusBadge label={attempt.attemptStatus} />,
+              },
+              {
+                key: "initiated",
+                header: "Initiated",
+                render: (attempt) => attempt.initiatedAt.slice(0, 16).replace("T", " "),
+              },
+              {
+                key: "verify",
+                header: "Backend verification",
+                render: (attempt) =>
+                  attempt.attemptStatus === "Pending" && isCustomer ? (
+                    <button
+                      type="button"
+                      className="font-semibold text-brand hover:underline"
+                      disabled={pendingAction === "verify"}
+                      onClick={() => void handleVerifyPayment(attempt.id)}
+                    >
+                      Verify with backend
+                    </button>
+                  ) : (
+                    <span className="text-xs text-ink-muted">
+                      {attempt.verifiedAt ? `Verified ${attempt.verifiedAt.slice(0, 10)}` : "N/A"}
                     </span>
                   ),
-                },
-                {
-                  key: "amount",
-                  header: "Amount",
-                  render: (attempt) => formatBdt(attempt.amount),
-                },
-                {
-                  key: "status",
-                  header: "Attempt status",
-                  render: (attempt) => (
-                    <StatusBadge label={attempt.attemptStatus} />
-                  ),
-                },
-                {
-                  key: "stripe",
-                  header: "Stripe identifier",
-                  render: (attempt) => attempt.stripeIdentifier,
-                },
-                {
-                  key: "date",
-                  header: "Created",
-                  render: (attempt) => attempt.createdAt,
-                },
-              ]}
-            />
+              },
+            ]}
+          />
+        )}
+      </section>
 
-            <p className="field-hint">
-              Internal transaction ID is the backend source of truth;
-              Stripe identifiers appear when returned by the backend. No
-              client-side verification or manual paid action exists.
-            </p>
-          </section>
-        </div>
-
-        <aside className="space-y-6 lg:sticky lg:top-24">
-          <section
-            className="surface-card p-6 sm:p-7"
-            aria-labelledby="pricing-title"
-          >
-            <h2
-              id="pricing-title"
-              className="font-serif text-2xl text-ink"
-            >
-              Immutable price snapshot
-            </h2>
-
-            <dl className="mt-5 space-y-4 text-sm">
-              <div className="flex justify-between gap-4 border-b border-line pb-4">
-                <dt className="text-ink-muted">
-                  Price per person at booking
-                </dt>
-                <dd className="font-semibold">
-                  {formatBdt(booking.priceSnapshotPerPerson)}
-                </dd>
-              </div>
-
-              <div className="flex justify-between gap-4 border-b border-line pb-4">
-                <dt className="text-ink-muted">
-                  Guest count at booking
-                </dt>
-                <dd className="font-semibold">
-                  {booking.guestCount}
-                </dd>
-              </div>
-
-              <div className="flex justify-between gap-4">
-                <dt className="text-ink-muted">
-                  Calculated total booking amount
-                </dt>
-                <dd className="font-semibold">
-                  {formatBdt(booking.totalSnapshotAmount)}
-                </dd>
-              </div>
-            </dl>
-
-            <p className="field-hint mt-5">
-              Demo BDT values only. The backend calculates and stores this
-              snapshot at booking creation; package price changes never
-              alter existing bookings.
-            </p>
-
-            {isEligibleForPayment && (
-              <div className="mt-6 space-y-3 border-t border-line pt-5">
-                <p className="text-sm font-semibold text-ink">
-                  Full payment eligibility preview
-                </p>
-
-                <p className="field-hint mt-0">
-                  Booking Status = Confirmed, Event Progress = Completed,
-                  and no verified successful payment. Full payment only;
-                  no partial or advance payment.
-                </p>
-
-                <button
-                  type="button"
-                  className="btn-primary w-full"
-                  disabled
-                >
-                  Payment not connected in demo
-                </button>
-              </div>
-            )}
-
-            {hasVerifiedPayment && (
-              <p className="status-note mt-6">
-                A backend-verified successful demo payment is recorded.
-                No further payment attempts are allowed for this booking.
-              </p>
-            )}
-
-            {isPending && (
-              <div className="mt-6 space-y-3 border-t border-line pt-5">
-                <p className="text-sm font-semibold text-ink">
-                  Pending request action preview
-                </p>
-
-                <p className="field-hint mt-0">
-                  Only the owning customer may cancel while Booking Status
-                  = Pending. Confirmed bookings cannot be cancelled by the
-                  customer in MVP.
-                </p>
-
-                <ConfirmationDialog
-                  triggerLabel="Review cancellation"
-                  title="Cancel this pending demo booking?"
-                  description={`Demo booking ${booking.id} would move to Booking Status = Cancelled and Event Progress = Not Applicable if cancellation were connected.`}
-                  confirmLabel="Confirm cancellation"
-                  previewNote="No cancellation request is sent and no status changes are made. Backend ownership and Pending-state revalidation will be implemented separately."
-                />
-              </div>
-            )}
-          </section>
-
-          <section
-            className="surface-card p-6"
-            aria-labelledby="review-eligibility-title"
-          >
-            <h2
-              id="review-eligibility-title"
-              className="text-base font-bold text-ink"
-            >
-              Review eligibility
-            </h2>
-
-            <p className="mt-2 text-sm leading-7 text-ink-muted">
-              {booking.eventProgress !== "Completed"
-                ? "A review requires Event Progress = Completed on your own booking."
-                : hasReview
-                  ? "A demo review is already shown for this booking (one review per booking)."
-                  : "This completed booking is eligible for one rating-based review. Payment is not required before reviewing."}
-            </p>
-
-            {booking.eventProgress === "Completed" && !hasReview && (
-              <Link
-                href="/dashboard/customer/reviews"
-                className="mt-4 inline-flex text-sm font-semibold text-brand hover:underline"
+      {booking.eventProgress === "Completed" && (
+        <section className="surface-card p-6 sm:p-7" aria-labelledby="review-title">
+          <h2 id="review-title" className="font-serif text-2xl text-ink">
+            Leave a review
+          </h2>
+          <p className="mt-2 text-sm text-ink-muted">
+            One review per completed booking. Payment is not required to review.
+          </p>
+          <form className="mt-5 max-w-lg space-y-4" noValidate onSubmit={handleReview}>
+            <FormField id="review-rating" label="Rating (1 to 5)">
+              <select
+                id="review-rating"
+                className="field-input"
+                value={rating}
+                disabled={pendingAction === "review"}
+                onChange={(e) => setRating(e.target.value)}
               >
-                Go to review preview
-              </Link>
-            )}
-          </section>
-        </aside>
-      </div>
+                {[1, 2, 3, 4, 5].map((value) => (
+                  <option key={value} value={value}>{value} star{value === 1 ? "" : "s"}</option>
+                ))}
+              </select>
+            </FormField>
+            <FormField id="review-text" label="Comment (optional)">
+              <textarea
+                id="review-text"
+                rows={3}
+                className="field-input"
+                value={reviewText}
+                disabled={pendingAction === "review"}
+                onChange={(e) => setReviewText(e.target.value)}
+              />
+            </FormField>
+            <button type="submit" className="btn-primary w-fit" disabled={pendingAction === "review"}>
+              {pendingAction === "review" && <SpinnerIcon className="h-4 w-4 animate-spin" />}
+              Submit review
+            </button>
+          </form>
+        </section>
+      )}
     </div>
   );
+}
+
+export default function CustomerBookingDetailPage({
+  params,
+}: {
+  readonly params: Promise<{ id: string }>;
+}) {
+  return (
+    <Suspense fallback={<DashboardLoading label="Loading booking..." />}>
+      <BookingDetailLoader params={params} />
+    </Suspense>
+  );
+}
+
+async function BookingDetailLoader({ params }: { readonly params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return <BookingDetailContent bookingId={id} />;
 }

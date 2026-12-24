@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BookingRequestForm } from "@/components/packages/booking-request-form";
 import { ArrowRightIcon, CheckIcon, LocationIcon, PhoneIcon } from "@/components/ui/icons";
 import { CatalogMessage } from "@/components/ui/catalog-states";
 import { formatCatalogPrice, getPackageById } from "@/lib/catalog-client";
@@ -200,9 +201,11 @@ export default async function PackageDetailPage({ params }: PackageDetailPagePro
                 rules are still pending confirmation.
               </p>
 
-              <button type="button" className="btn-primary mt-6 w-full" disabled>
-                Booking requests not yet connected
-              </button>
+              <BookingRequestForm
+                packageId={pkg.id}
+                pricePerPerson={pkg.pricePerPerson}
+                minimumGuestCount={pkg.minimumGuestCount}
+              />
             </div>
 
             <div className="surface-card p-6">
