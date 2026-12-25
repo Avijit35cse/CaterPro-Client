@@ -92,7 +92,7 @@ function BookingDetailContent({ bookingId }: { readonly bookingId: string }) {
     showToast({
       tone: "info",
       title: "Payment attempt created",
-      description: "Complete the Stripe Checkout flow, then verify with the backend.",
+      description: "Complete the SSLCommerz checkout, then verify with the backend.",
     });
     await attemptsResource.reload();
   }
@@ -155,16 +155,31 @@ function BookingDetailContent({ bookingId }: { readonly bookingId: string }) {
         <div className="status-note flex gap-3" role="status">
           <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
           <p>
-            You returned from Stripe Checkout. A redirect alone never marks a payment
-            as paid; use &quot;Verify with backend&quot; on a payment attempt below to
-            confirm the result with Stripe&apos;s server-side API.
+            You returned from SSLCommerz. A redirect alone never marks a payment
+            as paid; the backend validates the transaction with SSLCommerz before
+            recording success.
           </p>
+        </div>
+      )}
+      {paymentReturn === "failed" && (
+        <div className="status-note flex gap-3" role="status">
+          <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-ink-muted" />
+          <p>The SSLCommerz payment was not completed. You can start a new attempt.</p>
         </div>
       )}
       {paymentReturn === "cancelled" && (
         <div className="status-note flex gap-3" role="status">
           <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-ink-muted" />
-          <p>Stripe Checkout was cancelled. No payment was recorded.</p>
+          <p>SSLCommerz checkout was cancelled. No payment was recorded.</p>
+        </div>
+      )}
+      {paymentReturn === "review" && (
+        <div className="status-note flex gap-3" role="status">
+          <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
+          <p>
+            The transaction requires provider risk review and has not been settled.
+            Contact support if the status does not update.
+          </p>
         </div>
       )}
 
@@ -224,11 +239,11 @@ function BookingDetailContent({ bookingId }: { readonly bookingId: string }) {
       {checkout && (
         <section className="surface-card p-6 sm:p-7" aria-labelledby="checkout-title">
           <h2 id="checkout-title" className="font-serif text-2xl text-ink">
-            Stripe Checkout ready
+            SSLCommerz checkout ready
           </h2>
           <p className="mt-2 text-sm text-ink-muted">
             Attempt {checkout.internalTransactionId} · Amount {formatBdt(Number(checkout.amount) || 0)}{" "}
-            {checkout.currency} · Settlement currency {checkout.paymentFlowDescriptor.settlementCurrency ?? "configured on server"}
+            {checkout.currency} · Session {checkout.paymentFlowDescriptor.providerSessionId}
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             {checkout.paymentFlowDescriptor.checkoutUrl && (
@@ -237,7 +252,7 @@ function BookingDetailContent({ bookingId }: { readonly bookingId: string }) {
                 className="btn-primary w-fit"
                 rel="noopener noreferrer"
               >
-                Continue to Stripe Checkout
+                Continue to SSLCommerz
               </a>
             )}
             <button
