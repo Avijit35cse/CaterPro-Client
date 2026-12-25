@@ -127,6 +127,10 @@ export async function apiRequest<T>(
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
 
+    if (response.status === 204) {
+      return { ok: true, data: undefined as T };
+    }
+
     const payload: unknown = await response.json().catch(() => null);
     if (!response.ok) {
       return parseErrorPayload(payload, response.status);
