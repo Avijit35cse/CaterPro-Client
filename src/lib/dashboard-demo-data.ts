@@ -248,7 +248,7 @@ export type DemoPaymentAttempt = {
   amount: number;
   attemptStatus: DemoAttemptStatus;
   internalTransactionId: string;
-  stripeIdentifier: string;
+  providerTransactionId: string;
   paymentMethod: string;
   createdAt: string;
 };
@@ -264,7 +264,7 @@ export const DEMO_PAYMENT_ATTEMPTS: DemoPaymentAttempt[] = [
     amount: 127500,
     attemptStatus: "Paid",
     internalTransactionId: "demo-txn-0001",
-    stripeIdentifier: "Displayed when provided by backend",
+    providerTransactionId: "Displayed when provided by backend",
     paymentMethod: "Pending definition",
     createdAt: "2026-12-05",
   },
@@ -278,7 +278,7 @@ export const DEMO_PAYMENT_ATTEMPTS: DemoPaymentAttempt[] = [
     amount: 31200,
     attemptStatus: "Failed",
     internalTransactionId: "demo-txn-0002",
-    stripeIdentifier: "Displayed when provided by backend",
+    providerTransactionId: "Displayed when provided by backend",
     paymentMethod: "Pending definition",
     createdAt: "2026-12-19",
   },

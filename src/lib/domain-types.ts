@@ -78,8 +78,11 @@ export type PaymentAttemptDto = {
   readonly amount: string;
   readonly currency: string;
   readonly provider: string;
+  readonly providerSessionId?: string;
+  readonly providerTransactionId?: string;
+  readonly providerValidationId?: string;
+  readonly paymentMethod?: string;
   readonly attemptStatus: AttemptStatus;
-  readonly stripeIdentifier?: string;
   readonly initiatedAt: string;
   readonly verifiedAt?: string;
   readonly failedAt?: string;
@@ -269,8 +272,7 @@ export type PaymentInitiationDto = {
   readonly provider: string;
   readonly attemptStatus: AttemptStatus;
   readonly paymentFlowDescriptor: {
-    readonly checkoutUrl: string | null;
-    readonly stripeSessionId: string;
-    readonly settlementCurrency?: string;
+    readonly checkoutUrl: string;
+    readonly providerSessionId: string;
   };
 };

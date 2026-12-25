@@ -199,13 +199,16 @@ export default function AdminBookingsPage() {
               header: "Internal transaction ID",
               render: (a) => <span className="font-mono text-xs">{a.internalTransactionId}</span>,
             },
-            { key: "stripe", header: "Stripe identifier", render: (a) => a.stripeIdentifier },
+            {
+              key: "provider",
+              header: "SSLCommerz transaction ID",
+              render: (a) => a.providerTransactionId,
+            },
             { key: "date", header: "Created", render: (a) => a.createdAt },
           ]}
         />
         <p className="field-hint">
           Admins cannot manually mark payments as paid, initiate payments, or start refunds.
-          Payment-method values and Stripe identifier response details remain PENDING.
         </p>
       </section>
     </div>
