@@ -74,7 +74,7 @@ export function DashboardShell({ role, children }: DashboardShellProps) {
 
   if (isPending || isUnauthenticated || isWrongRole) {
     return (
-      <main id="main-content" className="container-shell py-16">
+      <main id="main-content" className="dashboard-app container-shell min-h-screen py-16">
         <div className="surface-card mx-auto max-w-lg p-8 text-center">
           <SpinnerIcon className="mx-auto h-6 w-6 animate-spin text-brand" />
           <p className="mt-3 text-sm text-ink-muted" role="status">
@@ -91,7 +91,7 @@ export function DashboardShell({ role, children }: DashboardShellProps) {
 
   if (!authRole) {
     return (
-      <main id="main-content" className="container-shell py-16">
+      <main id="main-content" className="dashboard-app container-shell min-h-screen py-16">
         <div className="surface-card mx-auto max-w-lg p-8">
           <h1 className="font-serif text-2xl text-ink">Account access</h1>
           <p className="mt-3 text-sm leading-7 text-ink-muted" role="alert">
@@ -123,7 +123,7 @@ export function DashboardShell({ role, children }: DashboardShellProps) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="dashboard-app flex min-h-dvh flex-col">
       <DashboardHeader
         config={config}
         open={open}
@@ -137,10 +137,10 @@ export function DashboardShell({ role, children }: DashboardShellProps) {
         panelId={panelId}
         onClose={handleMobileClose}
       />
-      <div className="flex flex-1">
+      <div className="flex min-w-0 flex-1">
         <DashboardSidebar config={config} />
         <main id="main-content" className="min-w-0 flex-1">
-          <div className="container-shell space-y-8 py-8 sm:py-10">
+          <div className="container-shell space-y-6 py-6 sm:space-y-8 sm:py-8 lg:py-10">
             <DashboardBreadcrumbs
               items={getDashboardBreadcrumbs(config, pathname)}
             />

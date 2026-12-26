@@ -7,9 +7,13 @@ import { DashboardError, DashboardLoading } from "@/components/dashboard/dashboa
 import { DataTable } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { SearchIcon } from "@/components/ui/icons";
-import { getAdminBookings, getAdminPaymentAttempts } from "@/lib/admin-client";
+import {
+  getAdminBookings,
+  getAdminManagers,
+  getAdminPaymentAttempts,
+} from "@/lib/admin-client";
 import type { AdminBookingFilters, AdminPaymentAttemptFilters } from "@/lib/admin-client";
-import type { BookingDto, PaymentAttemptDto } from "@/lib/domain-types";
+import type { BookingDto, PaymentAttemptDto, UserSummaryDto } from "@/lib/domain-types";
 import { formatBdt } from "@/lib/format";
 import { useApiResource } from "@/lib/use-api-resource";
 
@@ -17,18 +21,29 @@ const BOOKING_STATUSES = ["Pending", "Confirmed", "Rejected", "Cancelled"];
 const EVENT_PROGRESS = ["Not Applicable", "Not Started", "Preparation", "In Progress", "Completed"];
 const PAYMENT_OUTCOMES = ["Awaiting Payment", "Paid"];
 
+function managerOptionLabel(manager: UserSummaryDto): string {
+  return (
+    manager.businessProfile?.businessName ??
+    manager.name ??
+    manager.email ??
+    manager.id
+  );
+}
+
 export default function AdminBookingsClientPage() {
   const { role } = useAuth();
   const isAdmin = role === "Admin";
   const [filters, setFilters] = useState<AdminBookingFilters>({ limit: 100 });
   const [draft, setDraft] = useState<{
     customerName: string;
+    managerId: string;
     eventDateFrom: string;
     bookingStatus: string;
     eventProgress: string;
     paymentOutcome: string;
   }>({
     customerName: "",
+    managerId: "",
     eventDateFrom: "",
     bookingStatus: "",
     eventProgress: "",
@@ -42,6 +57,11 @@ export default function AdminBookingsClientPage() {
   );
   const attempts = useApiResource<PaymentAttemptDto[]>(
     () => getAdminPaymentAttempts({ limit: 100 } as AdminPaymentAttemptFilters),
+    [],
+    isAdmin,
+  );
+  const managers = useApiResource<UserSummaryDto[]>(
+    () => getAdminManagers({ limit: 100 }),
     [],
     isAdmin,
   );
@@ -61,6 +81,7 @@ export default function AdminBookingsClientPage() {
     setFilters({
       limit: 100,
       ...(draft.customerName.trim() ? { customerName: draft.customerName.trim() } : {}),
+      ...(draft.managerId ? { managerId: draft.managerId } : {}),
       ...(draft.eventDateFrom ? { eventDateFrom: draft.eventDateFrom } : {}),
       ...(draft.bookingStatus ? { bookingStatus: draft.bookingStatus } : {}),
       ...(draft.eventProgress ? { eventProgress: draft.eventProgress } : {}),
@@ -69,7 +90,14 @@ export default function AdminBookingsClientPage() {
   }
 
   function resetFilters() {
-    setDraft({ customerName: "", eventDateFrom: "", bookingStatus: "", eventProgress: "", paymentOutcome: "" });
+    setDraft({
+      customerName: "",
+      managerId: "",
+      eventDateFrom: "",
+      bookingStatus: "",
+      eventProgress: "",
+      paymentOutcome: "",
+    });
     setFilters({ limit: 100 });
   }
 
@@ -85,7 +113,7 @@ export default function AdminBookingsClientPage() {
         <h2 id="admin-filters-title" className="text-base font-bold text-ink">
           Search and filters
         </h2>
-        <form onSubmit={applyFilters} className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <form onSubmit={applyFilters} className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <label htmlFor="adm-search" className="field-label">Customer name</label>
             <div className="relative">
@@ -99,6 +127,38 @@ export default function AdminBookingsClientPage() {
                 placeholder="Search name"
               />
             </div>
+          </div>
+          <div>
+            <label htmlFor="adm-manager" className="field-label">Catering manager</label>
+            <select
+              id="adm-manager"
+              className="field-input"
+              value={draft.managerId}
+              disabled={managers.loading}
+              aria-busy={managers.loading}
+              onChange={(e) => setDraft({ ...draft, managerId: e.target.value })}
+            >
+              <option value="">
+                {managers.loading ? "Loading managers..." : "All managers"}
+              </option>
+              {(managers.data ?? []).map((manager) => (
+                <option key={manager.id} value={manager.id}>
+                  {managerOptionLabel(manager)}
+                </option>
+              ))}
+            </select>
+            {managers.error && (
+              <div className="field-error" role="alert">
+                <p>{managers.error}</p>
+                <button
+                  type="button"
+                  className="mt-1 font-semibold underline"
+                  onClick={() => void managers.reload()}
+                >
+                  Retry manager list
+                </button>
+              </div>
+            )}
           </div>
           <div>
             <label htmlFor="adm-date" className="field-label">Event date from</label>
@@ -146,7 +206,7 @@ export default function AdminBookingsClientPage() {
               {PAYMENT_OUTCOMES.map((outcome) => <option key={outcome} value={outcome}>{outcome}</option>)}
             </select>
           </div>
-          <div className="flex flex-wrap items-end gap-3 lg:col-span-5">
+          <div className="flex flex-wrap items-end gap-3 lg:col-span-3">
             <button type="submit" className="btn-primary w-fit">Apply filters</button>
             <button type="button" className="btn-secondary w-fit" onClick={resetFilters}>Reset</button>
           </div>

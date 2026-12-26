@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { PackageCard } from "@/components/packages/package-card";
+import { PublicPackageCard } from "@/components/packages/public-package-card";
 import { PackageFilters } from "@/components/packages/package-filters";
 import { CatalogMessage, PackagesLoadingSkeleton } from "@/components/ui/catalog-states";
 import { PageHeader } from "@/components/ui/page-header";
@@ -61,7 +61,7 @@ async function PackagesResults({
       : null;
 
   return (
-    <section className="container-shell space-y-8 py-12 sm:py-16">
+    <section className="container-shell min-w-0 space-y-8 py-12 sm:py-16 lg:py-20">
       {categoriesResult.ok ? null : (
         <CatalogMessage
           title="Categories are temporarily unavailable"
@@ -109,9 +109,9 @@ async function PackagesResults({
             <p className="text-xs text-ink-muted">Prices shown are per person in BDT.</p>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid min-w-0 gap-7 md:grid-cols-2 xl:grid-cols-3">
             {packagesResult.data.map((pkg) => (
-              <PackageCard key={pkg.id} pkg={pkg} />
+              <PublicPackageCard key={pkg.id} pkg={pkg} />
             ))}
           </div>
         </div>
@@ -132,7 +132,7 @@ export default async function PackagesPage({ searchParams }: PackagesPageProps) 
   const catalogQuery: CatalogQuery = query;
 
   return (
-    <main id="main-content">
+    <main id="main-content" className="min-w-0 bg-ivory">
       <PageHeader
         kicker="Catering services"
         title="Explore catering packages."

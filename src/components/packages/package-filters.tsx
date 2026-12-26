@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { SearchIcon, SpinnerIcon } from "@/components/ui/icons";
+import { ArrowRightIcon, ChevronDownIcon, SearchIcon, SpinnerIcon } from "@/components/ui/icons";
 import {
   PACKAGE_SORT_OPTIONS,
   type PaginationMeta,
@@ -57,6 +57,7 @@ export function PackageFilters({
   const [minPrice, setMinPrice] = useState(initial.minPrice);
   const [maxPrice, setMaxPrice] = useState(initial.maxPrice);
   const [sort, setSort] = useState(initial.sort);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [validationMessage, setValidationMessage] = useState<string | null>(null);
 
   function navigate(queryString: string) {
@@ -108,163 +109,188 @@ export function PackageFilters({
   );
 
   return (
-    <section className="surface-card p-5 sm:p-6" aria-labelledby="package-filters-title">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 id="package-filters-title" className="text-base font-bold text-ink">
+    <section
+      className="min-w-0 rounded-[1.25rem] border border-forest/10 bg-[#fffdf8] p-5 shadow-[0_12px_35px_rgba(23,61,50,0.05)] sm:p-7"
+      aria-labelledby="package-filters-title"
+    >
+      <div className="flex min-w-0 items-center justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-terracotta">
+            Refine the collection
+          </p>
+          <h2 id="package-filters-title" className="mt-2 font-serif text-2xl font-medium text-forest">
             Search and filters
           </h2>
-          <p className="mt-1 text-sm text-ink-muted">
-            Search, category, price per person, and ordering are applied by the backend catalog API.
-          </p>
         </div>
-        {isPending ? (
-          <span className="inline-flex items-center gap-2 text-sm text-ink-muted" role="status">
-            <SpinnerIcon className="h-4 w-4 animate-spin" />
-            Updating results
-          </span>
+        <button
+          type="button"
+          className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-forest/20 px-4 py-2 text-xs font-semibold text-forest lg:hidden"
+          aria-expanded={filtersOpen}
+          aria-controls="package-filter-fields"
+          onClick={() => setFiltersOpen((current) => !current)}
+        >
+          {filtersOpen ? "Hide" : "Show"}
+          <ChevronDownIcon className={`h-4 w-4 transition-transform ${filtersOpen ? "rotate-180" : ""}`} />
+        </button>
+      </div>
+
+      <p className="mt-2 text-sm leading-6 text-ink-muted">
+        Search, category, price per person, and ordering are applied by the live catalog API.
+      </p>
+
+      <div id="package-filter-fields" className={`${filtersOpen ? "block" : "hidden"} lg:block`}>
+        <form onSubmit={handleSubmit} className="mt-6 grid min-w-0 gap-4 border-t border-line pt-6 md:grid-cols-2 lg:grid-cols-4">
+          <div className="min-w-0">
+            <label htmlFor="package-search" className="field-label">
+              Search packages
+            </label>
+            <div className="relative">
+              <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+              <input
+                id="package-search"
+                name="search"
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                className="field-input pl-10"
+                placeholder="Name or description"
+              />
+            </div>
+          </div>
+
+          <div className="min-w-0">
+            <label htmlFor="package-category" className="field-label">
+              Category
+            </label>
+            <select
+              id="package-category"
+              name="categoryId"
+              value={categoryId}
+              onChange={(event) => setCategoryId(event.target.value)}
+              className="field-input"
+            >
+              <option value="">All categories</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="min-w-0">
+            <label htmlFor="package-min-price" className="field-label">
+              Minimum price per person
+            </label>
+            <input
+              id="package-min-price"
+              name="minPrice"
+              type="number"
+              min={0}
+              step="any"
+              value={minPrice}
+              onChange={(event) => setMinPrice(event.target.value)}
+              className="field-input"
+              placeholder="BDT"
+            />
+          </div>
+
+          <div className="min-w-0">
+            <label htmlFor="package-max-price" className="field-label">
+              Maximum price per person
+            </label>
+            <input
+              id="package-max-price"
+              name="maxPrice"
+              type="number"
+              min={0}
+              step="any"
+              value={maxPrice}
+              onChange={(event) => setMaxPrice(event.target.value)}
+              className="field-input"
+              placeholder="BDT"
+            />
+          </div>
+
+          <div className="min-w-0 md:col-span-2 lg:col-span-2">
+            <label htmlFor="package-sort" className="field-label">
+              Sort by
+            </label>
+            <select
+              id="package-sort"
+              name="sort"
+              value={sort}
+              onChange={(event) => setSort(event.target.value)}
+              className="field-input"
+            >
+              {PACKAGE_SORT_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-3 min-[420px]:flex-row md:col-span-2 md:items-end lg:col-span-2">
+            <button type="submit" className="btn-primary min-[420px]:w-fit" disabled={isPending}>
+              Apply filters
+            </button>
+            <button
+              type="button"
+              className="btn-secondary min-[420px]:w-fit"
+              onClick={handleClear}
+              disabled={isPending || !hasFilters}
+            >
+              Clear filters
+            </button>
+          </div>
+        </form>
+
+        {validationMessage ? (
+          <p className="field-error mt-3" role="alert">
+            {validationMessage}
+          </p>
         ) : null}
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <div>
-          <label htmlFor="package-search" className="field-label">
-            Search packages
-          </label>
-          <div className="relative">
-            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
-            <input
-              id="package-search"
-              name="search"
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              className="field-input pl-10"
-              placeholder="Search term"
-            />
-          </div>
+      <div className="mt-6 flex min-w-0 flex-col gap-4 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <p className="text-sm text-ink-muted" aria-live="polite">
+            {isPending
+              ? "Loading packages..."
+              : `${total} ${total === 1 ? "package" : "packages"} found${hasFilters ? " for the current filters" : ""}.`}
+          </p>
+          {isPending ? (
+            <span className="mt-2 inline-flex items-center gap-2 text-xs text-ink-muted" role="status">
+              <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
+              Updating results
+            </span>
+          ) : null}
         </div>
-
-        <div>
-          <label htmlFor="package-category" className="field-label">
-            Category
-          </label>
-          <select
-            id="package-category"
-            name="categoryId"
-            value={categoryId}
-            onChange={(event) => setCategoryId(event.target.value)}
-            className="field-input"
-          >
-            <option value="">All categories</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor="package-min-price" className="field-label">
-            Minimum price per person
-          </label>
-          <input
-            id="package-min-price"
-            name="minPrice"
-            type="number"
-            min={0}
-            step="any"
-            value={minPrice}
-            onChange={(event) => setMinPrice(event.target.value)}
-            className="field-input"
-            placeholder="BDT"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="package-max-price" className="field-label">
-            Maximum price per person
-          </label>
-          <input
-            id="package-max-price"
-            name="maxPrice"
-            type="number"
-            min={0}
-            step="any"
-            value={maxPrice}
-            onChange={(event) => setMaxPrice(event.target.value)}
-            className="field-input"
-            placeholder="BDT"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="package-sort" className="field-label">
-            Sort by
-          </label>
-          <select
-            id="package-sort"
-            name="sort"
-            value={sort}
-            onChange={(event) => setSort(event.target.value)}
-            className="field-input"
-          >
-            {PACKAGE_SORT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="flex items-end gap-3 lg:col-span-3">
-          <button type="submit" className="btn-primary" disabled={isPending}>
-            Apply filters
-          </button>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={handleClear}
-            disabled={isPending || !hasFilters}
-          >
-            Clear filters
-          </button>
-        </div>
-      </form>
-
-      {validationMessage ? (
-        <p className="field-error mt-3" role="alert">
-          {validationMessage}
-        </p>
-      ) : null}
-
-      <div className="mt-5 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-ink-muted" aria-live="polite">
-          {isPending
-            ? "Loading packages..."
-            : `${total} ${total === 1 ? "package" : "packages"} found${hasFilters ? " for the current filters" : ""}.`}
-        </p>
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-sm font-medium text-ink-muted">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <span className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">
             {totalPages > 0 ? `Page ${page} of ${totalPages}` : "Page 1 of 1"}
           </span>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => handlePageChange(page - 1)}
-            disabled={isPending || page <= 1}
-          >
-            Previous
-          </button>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => handlePageChange(page + 1)}
-            disabled={isPending || page >= totalPages}
-          >
-            Next
-          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-forest/20 px-4 py-2 text-xs font-semibold text-forest transition-colors hover:border-forest disabled:cursor-not-allowed disabled:opacity-45"
+              onClick={() => handlePageChange(page - 1)}
+              disabled={isPending || page <= 1}
+            >
+              <ArrowRightIcon className="h-3.5 w-3.5 rotate-180" />
+              Previous
+            </button>
+            <button
+              type="button"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-forest/20 px-4 py-2 text-xs font-semibold text-forest transition-colors hover:border-forest disabled:cursor-not-allowed disabled:opacity-45"
+              onClick={() => handlePageChange(page + 1)}
+              disabled={isPending || page >= totalPages}
+            >
+              Next
+              <ArrowRightIcon className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       </div>
     </section>

@@ -86,6 +86,70 @@ export default function ManagerDashboardPage() {
         </div>
       </section>
 
+      <section aria-labelledby="recent-bookings-title" className="space-y-4">
+        <div>
+          <h2 id="recent-bookings-title" className="font-serif text-2xl text-ink">
+            Recent assigned bookings
+          </h2>
+          <p className="mt-1 text-sm text-ink-muted">
+            The latest booking requests assigned to your packages.
+          </p>
+        </div>
+
+        <DataTable
+          caption="Recent assigned bookings"
+          getRowKey={(booking) => booking.id}
+          rows={data.recentBookings ?? []}
+          empty="No bookings have been assigned to your packages yet."
+          columns={[
+            {
+              key: "booking",
+              header: "Booking",
+              render: (booking) => (
+                <div>
+                  <p className="font-semibold">{booking.packageSnapshot.packageName}</p>
+                  <p className="text-xs text-ink-muted">
+                    {booking.bookingReference} · {booking.customerSnapshot?.name ?? "Customer"}
+                  </p>
+                </div>
+              ),
+            },
+            {
+              key: "date",
+              header: "Event date",
+              render: (booking) => booking.event.eventDate.slice(0, 10),
+            },
+            {
+              key: "status",
+              header: "Booking status",
+              render: (booking) => <StatusBadge label={booking.bookingStatus} />,
+            },
+            {
+              key: "progress",
+              header: "Event progress",
+              render: (booking) => <StatusBadge label={booking.eventProgress} />,
+            },
+            {
+              key: "payment",
+              header: "Payment outcome",
+              render: (booking) => <StatusBadge label={booking.bookingPaymentOutcome} />,
+            },
+            {
+              key: "details",
+              header: "Details",
+              render: (booking) => (
+                <Link
+                  href={`/dashboard/manager/bookings/${booking.id}`}
+                  className="font-semibold text-brand hover:underline"
+                >
+                  Open
+                </Link>
+              ),
+            },
+          ]}
+        />
+      </section>
+
       <section aria-labelledby="awaiting-title" className="space-y-4">
         <div>
           <h2 id="awaiting-title" className="font-serif text-2xl text-ink">

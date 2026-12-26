@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { SpinnerIcon } from "@/components/ui/icons";
 
 type ConfirmationDialogProps = {
   triggerLabel: string;
@@ -27,6 +28,7 @@ export function ConfirmationDialog({
   const descriptionId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const close = useCallback(
     (returnFocus: boolean) => {
@@ -38,26 +40,62 @@ export function ConfirmationDialog({
   );
 
   useEffect(() => {
+    if (!open) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open]);
+
+  useEffect(() => {
     if (!open) {
       if (restoreFocus) triggerRef.current?.focus();
       return;
     }
-
     cancelRef.current?.focus();
+  }, [open, restoreFocus]);
+
+  useEffect(() => {
+    if (!open) return;
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
         close(true);
+        return;
+      }
+
+      const dialog = dialogRef.current;
+      if (event.key !== "Tab" || !dialog) return;
+
+      const focusable = dialog.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+      if (focusable.length === 0) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+
+      if (event.shiftKey && (active === first || !dialog.contains(active))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !dialog.contains(active))) {
+        event.preventDefault();
+        first.focus();
       }
     };
+
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, restoreFocus, close]);
+  }, [open, close]);
 
   async function handleConfirm() {
-    if (!onConfirm) return;
+    if (!onConfirm || busy) return;
     await onConfirm();
-    setRestoreFocus(false);
+    setRestoreFocus(true);
     setOpen(false);
   }
 
@@ -77,30 +115,35 @@ export function ConfirmationDialog({
 
       {open && (
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-[#1f2a24]/55 p-4"
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-[#102E26]/55 p-4 backdrop-blur-sm sm:p-6"
           onClick={(event) => {
             if (event.target === event.currentTarget) close(true);
           }}
         >
           <div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
             aria-describedby={descriptionId}
-            className="surface-card w-full max-w-md p-6 sm:p-7"
+            aria-busy={busy}
+            className="surface-card max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto border-[#E2E6DF] p-6 shadow-2xl sm:p-7"
           >
-            <h2 id={titleId} className="font-serif text-2xl text-ink">
+            <h2 id={titleId} className="text-xl font-semibold tracking-[-0.02em] text-[#252923]">
               {title}
             </h2>
-            <p id={descriptionId} className="mt-3 text-sm leading-7 text-ink-muted">
+            <p id={descriptionId} className="mt-3 text-sm leading-7 text-[#66716A]">
               {description}
             </p>
             {previewNote && (
-              <div className="status-note mt-4" role="note">
-                <strong>Preview only.</strong> {previewNote}
+              <div
+                className="mt-4 rounded-lg border border-[#E2E6DF] bg-[#FAFBF8] p-3 text-xs leading-5 text-[#66716A]"
+                role="note"
+              >
+                {previewNote}
               </div>
             )}
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
               <button
                 ref={cancelRef}
                 type="button"
@@ -116,6 +159,7 @@ export function ConfirmationDialog({
                 disabled={!onConfirm || busy}
                 onClick={() => void handleConfirm()}
               >
+                {busy && <SpinnerIcon className="h-4 w-4 animate-spin" />}
                 {busy ? "Working..." : confirmLabel}
               </button>
             </div>

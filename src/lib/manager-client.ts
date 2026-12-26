@@ -16,6 +16,7 @@ export type ManagerPackageInput = {
   pricePerPerson?: string | number;
   minimumGuestCount?: number;
   menuItems?: readonly {
+    readonly menuItemId?: string;
     name: string;
     foodCategory: string;
     description?: string;
@@ -50,7 +51,14 @@ export function updateManagerProfile(
 }
 
 export function getManagerPackages(
-  filters?: { readonly search?: string; readonly categoryId?: string; readonly page?: number; readonly limit?: number },
+  filters?: {
+    readonly search?: string;
+    readonly categoryId?: string;
+    readonly minPrice?: string | number;
+    readonly maxPrice?: string | number;
+    readonly page?: number;
+    readonly limit?: number;
+  },
 ): Promise<ApiResult<PackageDto[]>> {
   return getApi<PackageDto[]>("/api/v1/managers/me/packages", {
     query: filters as Record<string, string | number | undefined>,

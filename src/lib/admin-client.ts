@@ -141,6 +141,8 @@ export function getAdminPackages(
     readonly search?: string;
     readonly categoryId?: string;
     readonly managerId?: string;
+    readonly minPrice?: string | number;
+    readonly maxPrice?: string | number;
     readonly page?: number;
     readonly limit?: number;
   },

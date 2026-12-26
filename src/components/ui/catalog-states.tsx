@@ -51,17 +51,9 @@ export function CatalogCardGridSkeleton({ count = 3 }: { readonly count?: number
 
 export function PackagesLoadingSkeleton() {
   return (
-    <main id="main-content">
-      <section className="border-b border-line bg-[linear-gradient(180deg,#f8f3ea_0%,#fbf7f1_100%)]">
-        <div className="container-shell py-10 sm:py-14">
-          <div className="h-10 w-2/3 animate-pulse rounded bg-[#e7ddd0]" />
-          <div className="mt-4 h-6 w-1/2 animate-pulse rounded bg-[#efe7db]" />
-        </div>
-      </section>
-      <section className="container-shell space-y-8 py-12 sm:py-16">
-        <div className="surface-card h-56 animate-pulse bg-[#efe7db]" />
-        <CatalogCardGridSkeleton count={6} />
-      </section>
-    </main>
+    <section className="container-shell min-w-0 space-y-8 py-12 sm:py-16 lg:py-20" aria-label="Loading packages">
+      <div className="surface-card h-56 animate-pulse bg-[#efe7db]" />
+      <CatalogCardGridSkeleton count={6} />
+    </section>
   );
 }

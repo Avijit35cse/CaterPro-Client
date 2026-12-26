@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { GoogleAuthButton } from "@/components/auth/google-auth-button";
 import { EyeIcon, EyeOffIcon, InfoIcon, SpinnerIcon } from "@/components/ui/icons";
 import { FormField } from "@/components/ui/form-field";
 import { authClient, getDashboardHrefForRole } from "@/lib/auth-client";
@@ -84,80 +85,89 @@ export function LoginForm() {
   }
 
   return (
-    <form className="space-y-5" noValidate onSubmit={handleSubmit}>
-      <FormField id="login-email" label="Email address" error={errors.email}>
-        <input
-          id="login-email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          placeholder="you@example.com"
-          disabled={submitting}
-          className={`field-input ${errors.email ? "input-error" : ""}`}
-          value={email}
-          onChange={(event) => {
-            setEmail(event.target.value);
-            if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }));
-            setFormError(null);
-          }}
-          aria-invalid={errors.email ? true : undefined}
-          aria-describedby={errors.email ? "login-email-error" : undefined}
-        />
-      </FormField>
+    <>
+      <GoogleAuthButton disabled={submitting} />
+      <div className="my-5 flex items-center gap-3" aria-hidden="true">
+        <span className="h-px flex-1 bg-line" />
+        <span className="text-xs font-medium text-ink-muted">or continue with email</span>
+        <span className="h-px flex-1 bg-line" />
+      </div>
 
-      <FormField id="login-password" label="Password" error={errors.password}>
-        <div className="relative">
+      <form className="space-y-5" noValidate onSubmit={handleSubmit}>
+        <FormField id="login-email" label="Email address" error={errors.email}>
           <input
-            id="login-password"
-            name="password"
-            type={showPassword ? "text" : "password"}
-            autoComplete="current-password"
-            placeholder="Enter your password"
+            id="login-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
             disabled={submitting}
-            className={`field-input pr-12 ${errors.password ? "input-error" : ""}`}
-            value={password}
+            className={`field-input ${errors.email ? "input-error" : ""}`}
+            value={email}
             onChange={(event) => {
-              setPassword(event.target.value);
-              if (errors.password) setErrors((prev) => ({ ...prev, password: undefined }));
+              setEmail(event.target.value);
+              if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }));
               setFormError(null);
             }}
-            aria-invalid={errors.password ? true : undefined}
-            aria-describedby={errors.password ? "login-password-error" : undefined}
+            aria-invalid={errors.email ? true : undefined}
+            aria-describedby={errors.email ? "login-email-error" : undefined}
           />
-          <button
-            type="button"
-            disabled={submitting}
-            className="absolute right-2 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-brand-soft hover:text-brand disabled:cursor-not-allowed disabled:opacity-60"
-            onClick={() => setShowPassword((value) => !value)}
-            aria-label={showPassword ? "Hide password" : "Show password"}
-            aria-pressed={showPassword}
-          >
-            {showPassword ? (
-              <EyeOffIcon className="h-5 w-5" />
-            ) : (
-              <EyeIcon className="h-5 w-5" />
-            )}
-          </button>
-        </div>
-      </FormField>
+        </FormField>
 
-      <button type="submit" disabled={submitting} className="btn-primary w-full">
-        {submitting && <SpinnerIcon className="h-4 w-4 animate-spin" />}
-        {submitting ? "Logging in…" : "Log in"}
-      </button>
+        <FormField id="login-password" label="Password" error={errors.password}>
+          <div className="relative">
+            <input
+              id="login-password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              placeholder="Enter your password"
+              disabled={submitting}
+              className={`field-input pr-12 ${errors.password ? "input-error" : ""}`}
+              value={password}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                if (errors.password) setErrors((prev) => ({ ...prev, password: undefined }));
+                setFormError(null);
+              }}
+              aria-invalid={errors.password ? true : undefined}
+              aria-describedby={errors.password ? "login-password-error" : undefined}
+            />
+            <button
+              type="button"
+              disabled={submitting}
+              className="absolute right-2 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-brand-soft hover:text-brand disabled:cursor-not-allowed disabled:opacity-60"
+              onClick={() => setShowPassword((value) => !value)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+            >
+              {showPassword ? (
+                <EyeOffIcon className="h-5 w-5" />
+              ) : (
+                <EyeIcon className="h-5 w-5" />
+              )}
+            </button>
+          </div>
+        </FormField>
 
-      {submitting && (
-        <p className="text-center text-xs text-ink-muted" role="status">
-          Verifying your credentials…
-        </p>
-      )}
+        <button type="submit" disabled={submitting} className="btn-primary w-full">
+          {submitting && <SpinnerIcon className="h-4 w-4 animate-spin" />}
+          {submitting ? "Logging in…" : "Log in"}
+        </button>
 
-      {formError && (
-        <div className="status-note flex gap-3" role="alert">
-          <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#a33f34]" />
-          <p>{formError}</p>
-        </div>
-      )}
-    </form>
+        {submitting && (
+          <p className="text-center text-xs text-ink-muted" role="status">
+            Verifying your credentials…
+          </p>
+        )}
+
+        {formError && (
+          <div className="status-note flex gap-3" role="alert">
+            <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#a33f34]" />
+            <p>{formError}</p>
+          </div>
+        )}
+      </form>
+    </>
   );
 }

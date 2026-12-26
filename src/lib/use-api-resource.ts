@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { describeApiError, type ApiResult } from "@/lib/api-client";
+import { describeApiError, type ApiMeta, type ApiResult } from "@/lib/api-client";
 
 export type ApiResourceState<T> = {
   readonly data: T | null;
+  readonly meta: ApiMeta | null;
   readonly loading: boolean;
   readonly error: string | null;
   readonly reload: () => Promise<void>;
@@ -21,6 +22,7 @@ export function useApiResource<T>(
   enabled = true,
 ): ApiResourceState<T> {
   const [data, setData] = useState<T | null>(null);
+  const [meta, setMeta] = useState<ApiMeta | null>(null);
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<string | null>(null);
   const requestRef = useRef("");
@@ -48,9 +50,11 @@ export function useApiResource<T>(
 
     if (result.ok) {
       setData(result.data);
+      setMeta(result.meta ?? null);
       setError(null);
     } else {
       setData(null);
+      setMeta(null);
       setError(describeApiError(result));
     }
     setLoading(false);
@@ -67,5 +71,5 @@ export function useApiResource<T>(
     };
   }, [load]);
 
-  return { data, loading, error, reload: load, setData };
+  return { data, meta, loading, error, reload: load, setData };
 }

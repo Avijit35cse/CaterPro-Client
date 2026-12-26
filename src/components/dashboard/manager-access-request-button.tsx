@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ConfirmationDialog } from "@/components/dashboard/confirmation-dialog";
+import { CheckIcon } from "@/components/ui/icons";
 import { useToast } from "@/components/ui/toast-provider";
 import { describeApiError, type ApiResult } from "@/lib/api-client";
 
@@ -19,7 +20,7 @@ export function ManagerAccessRequestButton({ onRequest }: ManagerAccessRequestBu
       <ConfirmationDialog
         triggerLabel="Request Catering Manager access"
         title="Submit a Manager access request?"
-        description="The backend records a Pending request for Admin review. Submitting this request does not grant Manager privileges. Extra form fields and documents are PENDING."
+        description="The request is sent to an Admin for review. Submitting it does not grant Manager access; the request must be approved first."
         confirmLabel="Submit request"
         busy={busy}
         onConfirm={async () => {
@@ -39,7 +40,11 @@ export function ManagerAccessRequestButton({ onRequest }: ManagerAccessRequestBu
         }}
       />
       {message && (
-        <p className="text-sm font-medium text-brand" role="status">
+        <p
+          className="flex items-start gap-2 rounded-lg border border-[#CFE1D6] bg-[#ECF5F0] px-3 py-2 text-sm font-medium text-[#1E5A41]"
+          role="status"
+        >
+          <CheckIcon className="mt-0.5 h-4 w-4 shrink-0" />
           {message}
         </p>
       )}

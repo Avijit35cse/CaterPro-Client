@@ -9,6 +9,7 @@ type ChatMessage = {
   readonly id: number;
   readonly role: "user" | "assistant";
   readonly content: string;
+  readonly catalogEmpty?: boolean;
   readonly packages?: readonly {
     readonly id: string;
     readonly name: string;
@@ -17,6 +18,33 @@ type ChatMessage = {
   }[];
 };
 
+const MAX_HISTORY_MESSAGES = 20;
+
+function validateGuestCount(raw: string): string | null {
+  if (!/^\d+$/.test(raw)) {
+    return "Number of guests must be a whole number.";
+  }
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value < 1 || value > 100000) {
+    return "Number of guests must be between 1 and 100000.";
+  }
+  return null;
+}
+
+function parseBudgetInput(raw: string): number | null {
+  let normalized = raw.trim().replace(/^(?:bdt|tk|taka|৳)\s*/i, "");
+  normalized = normalized
+    .replace(/\s*(?:bdt|tk|taka|৳)$/i, "")
+    .replace(/,/g, "")
+    .trim();
+
+  if (!/^\d+(?:\.\d{1,2})?$/.test(normalized)) return null;
+
+  const value = Number(normalized);
+  if (!Number.isFinite(value) || value <= 0) return null;
+  return value;
+}
+
 export function CaterProAssistant() {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
@@ -24,6 +52,7 @@ export function CaterProAssistant() {
   const [guestCount, setGuestCount] = useState("");
   const [budget, setBudget] = useState("");
   const [preferences, setPreferences] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -46,6 +75,32 @@ export function CaterProAssistant() {
     const content = draft.trim();
     if (!content || loading) return;
 
+    if (content.length > 2000) {
+      setFormError("Your message must be 2000 characters or fewer.");
+      return;
+    }
+
+    const guestRaw = guestCount.trim();
+    let guestCountValue: number | undefined;
+    if (guestRaw) {
+      const guestError = validateGuestCount(guestRaw);
+      if (guestError) {
+        setFormError(guestError);
+        return;
+      }
+      guestCountValue = Number(guestRaw);
+    }
+
+    const budgetRaw = budget.trim();
+    if (budgetRaw && parseBudgetInput(budgetRaw) === null) {
+      setFormError(
+        "Budget must be a positive amount in BDT, for example 40,000 BDT.",
+      );
+      return;
+    }
+
+    setFormError(null);
+
     const userMessage: ChatMessage = {
       id: Date.now(),
       role: "user",
@@ -53,6 +108,12 @@ export function CaterProAssistant() {
     };
 
     const conversation = [...messages, userMessage];
+    const sendableMessages = conversation
+      .slice(-MAX_HISTORY_MESSAGES)
+      .map(({ role, content: messageContent }) => ({
+        role,
+        content: messageContent,
+      }));
 
     setMessages(conversation);
     setDraft("");
@@ -60,12 +121,11 @@ export function CaterProAssistant() {
 
     try {
       const result = await getAiChatReply({
-        messages: conversation.map(({ role, content: messageContent }) => ({
-          role,
-          content: messageContent,
-        })),
-        ...(guestCount.trim() ? { guestCount: Number(guestCount) } : {}),
-        ...(budget.trim() ? { budget: budget.trim() } : {}),
+        messages: sendableMessages,
+        ...(guestCountValue !== undefined
+          ? { guestCount: guestCountValue }
+          : {}),
+        ...(budgetRaw ? { budget: budgetRaw } : {}),
         ...(eventType.trim() ? { eventType: eventType.trim() } : {}),
         ...(preferences.trim() ? { preferences: preferences.trim() } : {}),
       });
@@ -88,6 +148,7 @@ export function CaterProAssistant() {
           id: Date.now() + 1,
           role: "assistant",
           content: result.data.reply,
+          catalogEmpty: result.data.catalogEmpty === true,
           packages: result.data.groundedPackageReferences,
         },
       ]);
@@ -151,8 +212,13 @@ export function CaterProAssistant() {
                   type="number"
                   min="1"
                   max="100000"
+                  step="1"
+                  inputMode="numeric"
                   value={guestCount}
-                  onChange={(event) => setGuestCount(event.target.value)}
+                  onChange={(event) => {
+                    setGuestCount(event.target.value);
+                    setFormError(null);
+                  }}
                   placeholder="e.g. 100"
                   className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink"
                 />
@@ -161,7 +227,10 @@ export function CaterProAssistant() {
                 Budget
                 <input
                   value={budget}
-                  onChange={(event) => setBudget(event.target.value)}
+                  onChange={(event) => {
+                    setBudget(event.target.value);
+                    setFormError(null);
+                  }}
                   placeholder="e.g. 50,000 BDT"
                   maxLength={100}
                   className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink"
@@ -201,6 +270,14 @@ export function CaterProAssistant() {
                   }`}
                 >
                   <p className="whitespace-pre-wrap">{message.content}</p>
+
+                  {message.catalogEmpty && (
+                    <p className="mt-2 rounded-lg border border-line bg-paper px-2.5 py-2 text-xs text-ink-muted">
+                      Empty catalog: no catering packages are currently listed,
+                      so package recommendations are unavailable until packages
+                      are added.
+                    </p>
+                  )}
 
                   {message.packages && message.packages.length > 0 && (
                     <div className="mt-3 space-y-2 border-t border-line pt-3">
@@ -242,6 +319,15 @@ export function CaterProAssistant() {
             )}
             <div ref={messageEndRef} />
           </div>
+
+          {formError && (
+            <p
+              role="alert"
+              className="border-t border-line bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
+            >
+              {formError}
+            </p>
+          )}
 
           <form
             onSubmit={handleSubmit}

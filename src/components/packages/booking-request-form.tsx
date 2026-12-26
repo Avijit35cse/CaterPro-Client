@@ -47,6 +47,7 @@ export function BookingRequestForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const today = localDateString();
   const parsedGuests = Number(guestCount);
   const estimatedTotal =
     Number.isFinite(parsedGuests) && parsedGuests > 0
@@ -87,10 +88,18 @@ export function BookingRequestForm({
     const nextErrors: FieldErrors = {};
 
     if (!eventType.trim()) nextErrors.eventType = "Enter an event type.";
-    if (!eventDate) nextErrors.eventDate = "Choose an event date.";
+    if (!eventDate) {
+      nextErrors.eventDate = "Choose an event date.";
+    } else if (Number.isNaN(Date.parse(eventDate))) {
+      nextErrors.eventDate = "Enter a valid event date.";
+    } else if (eventDate < today) {
+      nextErrors.eventDate = "Event date cannot be in the past.";
+    }
     if (!eventLocation.trim()) nextErrors.eventLocation = "Enter an event location.";
     if (!Number.isInteger(parsedGuests) || parsedGuests < minimumGuestCount) {
       nextErrors.guestCount = `Enter at least ${minimumGuestCount} guests.`;
+    } else if (parsedGuests > 100_000) {
+      nextErrors.guestCount = "Enter no more than 100000 guests.";
     }
 
     setErrors(nextErrors);
@@ -120,7 +129,7 @@ export function BookingRequestForm({
         title: "Booking request submitted",
         description: `Reference ${result.data.bookingReference} is now Pending manager review.`,
       });
-      router.push(`/dashboard/customer/bookings/${result.data.id}`);
+      router.push(`/dashboard/customer/bookings/${result.data.bookingId}`);
     } catch {
       setFormError("Unable to submit your booking request. Please try again.");
     } finally {
@@ -154,6 +163,7 @@ export function BookingRequestForm({
         <input
           id="booking-event-date"
           type="date"
+          min={today}
           className={`field-input ${errors.eventDate ? "input-error" : ""}`}
           value={eventDate}
           disabled={submitting}

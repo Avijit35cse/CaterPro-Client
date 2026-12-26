@@ -181,9 +181,35 @@ function ManagerBookingLoader({ params }: { readonly params: Promise<{ id: strin
 
       <section className="surface-card p-6 sm:p-7" aria-labelledby="booking-info-title">
         <h2 id="booking-info-title" className="font-serif text-2xl text-ink">
-          Event and immutable pricing snapshot
+          Customer, package, event, and immutable pricing snapshot
         </h2>
         <dl className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div>
+            <dt className="field-label">Customer</dt>
+            <dd className="text-sm">{booking.customerSnapshot?.name ?? "Customer"}</dd>
+          </div>
+          {Object.entries(booking.customerSnapshot ?? {})
+            .filter(([key]) => key !== "name")
+            .map(([key, value]) => (
+              <div key={key}>
+                <dt className="field-label capitalize">{key.replace(/([A-Z])/g, " $1")}</dt>
+                <dd className="text-sm">{value}</dd>
+              </div>
+            ))}
+          <div>
+            <dt className="field-label">Booking reference</dt>
+            <dd className="text-sm font-mono">{booking.bookingReference}</dd>
+          </div>
+          <div>
+            <dt className="field-label">Package</dt>
+            <dd className="text-sm">{booking.packageSnapshot.packageName}</dd>
+          </div>
+          {booking.packageSnapshot.categoryName && (
+            <div>
+              <dt className="field-label">Category</dt>
+              <dd className="text-sm">{booking.packageSnapshot.categoryName}</dd>
+            </div>
+          )}
           <div>
             <dt className="field-label">Event type</dt>
             <dd className="text-sm">{booking.event.eventType}</dd>
@@ -216,8 +242,80 @@ function ManagerBookingLoader({ params }: { readonly params: Promise<{ id: strin
               <dd className="text-sm text-ink-muted">{booking.event.specialRequirements}</dd>
             </div>
           )}
+          {booking.packageSnapshot.description && (
+            <div className="sm:col-span-2 lg:col-span-3">
+              <dt className="field-label">Package description</dt>
+              <dd className="text-sm leading-7 text-ink-muted">
+                {booking.packageSnapshot.description}
+              </dd>
+            </div>
+          )}
+          {booking.packageSnapshot.menuItems.length > 0 && (
+            <div className="sm:col-span-2 lg:col-span-3">
+              <dt className="field-label">Package menu</dt>
+              <dd className="mt-2 flex flex-wrap gap-2">
+                {booking.packageSnapshot.menuItems.map((item) => (
+                  <span
+                    key={item.menuItemId}
+                    className="rounded-full border border-line bg-paper/60 px-3 py-1 text-xs text-ink-muted"
+                  >
+                    {item.name} ({item.foodCategory})
+                  </span>
+                ))}
+              </dd>
+            </div>
+          )}
         </dl>
       </section>
+
+      {((booking.bookingStatusHistory?.length ?? 0) > 0 ||
+        (booking.eventProgressHistory?.length ?? 0) > 0) && (
+        <section className="surface-card p-6 sm:p-7" aria-labelledby="manager-history-title">
+          <h2 id="manager-history-title" className="font-serif text-2xl text-ink">
+            Booking and event history
+          </h2>
+          <div className="mt-5 grid gap-6 md:grid-cols-2">
+            {(booking.bookingStatusHistory?.length ?? 0) > 0 && (
+              <div>
+                <h3 className="text-sm font-bold text-ink">Booking status changes</h3>
+                <ul className="mt-3 space-y-2 text-sm text-ink-muted">
+                  {booking.bookingStatusHistory?.map((entry, index) => (
+                    <li
+                      key={`${entry.changedAt}-${entry.to}-${index}`}
+                      className="rounded-lg border border-line px-3 py-2"
+                    >
+                      <span className="font-medium text-ink">{entry.from}</span> to{" "}
+                      <span className="font-medium text-ink">{entry.to}</span>
+                      <span className="ml-2 text-xs">
+                        {entry.changedAt.slice(0, 16).replace("T", " ")}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {(booking.eventProgressHistory?.length ?? 0) > 0 && (
+              <div>
+                <h3 className="text-sm font-bold text-ink">Event progress changes</h3>
+                <ul className="mt-3 space-y-2 text-sm text-ink-muted">
+                  {booking.eventProgressHistory?.map((entry, index) => (
+                    <li
+                      key={`${entry.changedAt}-${entry.to}-${index}`}
+                      className="rounded-lg border border-line px-3 py-2"
+                    >
+                      <span className="font-medium text-ink">{entry.from}</span> to{" "}
+                      <span className="font-medium text-ink">{entry.to}</span>
+                      <span className="ml-2 text-xs">
+                        {entry.changedAt.slice(0, 16).replace("T", " ")}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       <section className="space-y-4" aria-labelledby="manager-attempts-title">
         <h2 id="manager-attempts-title" className="font-serif text-2xl text-ink">

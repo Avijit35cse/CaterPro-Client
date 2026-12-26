@@ -10,7 +10,7 @@ export default function NotFound() {
         <PageHeader
           kicker="404"
           title="We couldn't find that page."
-          lead="The page or demo package you requested is not available. You can return home or browse the sample package listings."
+          lead="The page you requested is not available. You can return home or browse the package collection."
         />
         <section className="container-shell py-12">
           <div className="flex flex-col gap-3 sm:flex-row">

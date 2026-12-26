@@ -1,50 +1,43 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AuthPageShell } from "@/components/auth/auth-page-shell";
 import { RegisterForm } from "@/components/auth/register-form";
-import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = {
   title: "Register",
-  description: "Create a CaterPro customer account.",
+  description: "Create your CaterPro customer account.",
 };
 
 export default function RegisterPage() {
   return (
-    <main id="main-content">
-      <PageHeader
-        kicker="Get started"
-        title="Create your CaterPro account."
-        lead="New accounts receive the Customer role by default. Manager and Admin roles cannot be self-assigned during registration."
-      />
-
-      <section className="container-shell py-12 sm:py-16">
-        <div className="mx-auto max-w-lg">
-          <div className="surface-card p-6 sm:p-8">
-            <h2 className="font-serif text-2xl text-ink">Customer registration</h2>
-            <p
-              id="auth-note"
-              className="mt-2 text-sm leading-7 text-ink-muted"
-            >
-              Create your account to start exploring catering packages. Your
-              role is assigned by the server and cannot be self-selected.
-            </p>
-            <div className="mt-7">
-              <RegisterForm />
-            </div>
-            <p className="mt-6 border-t border-line pt-5 text-sm text-ink-muted">
-              Already have an account?{" "}
-              <Link href="/login" className="font-semibold text-brand hover:underline">
-                Log in
-              </Link>
-            </p>
-          </div>
-          <p className="mt-5 text-sm leading-7 text-ink-muted">
-            Interested in catering manager access? After registering as a
-            customer, manager access is granted only through an admin-controlled
-            approval process. No manager-access form is active yet.
-          </p>
+    <AuthPageShell
+      kicker="Get started"
+      title="Your next gathering starts here."
+      lead="Create a CaterPro account with email or Google to explore packages, request bookings, and follow your event details in one place."
+    >
+      <div className="surface-card min-w-0 p-6 sm:p-8">
+        <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-terracotta">
+          Join CaterPro
+        </p>
+        <h2 className="mt-2 font-serif text-3xl font-medium text-forest">Customer registration</h2>
+        <p id="auth-note" className="mt-3 text-sm leading-7 text-ink-muted">
+          New accounts receive the Customer role by default. Manager and Admin
+          roles cannot be selected during registration.
+        </p>
+        <div className="mt-7">
+          <RegisterForm />
         </div>
-      </section>
-    </main>
+        <p className="mt-6 border-t border-line pt-5 text-sm leading-7 text-ink-muted">
+          Already have an account?{" "}
+          <Link href="/login" className="font-semibold text-forest underline decoration-terracotta/50 underline-offset-4 hover:text-terracotta">
+            Log in
+          </Link>
+        </p>
+      </div>
+      <p className="mt-5 text-center text-xs leading-6 text-ink-muted">
+        Catering manager access is reviewed separately through the existing
+        admin-controlled approval process.
+      </p>
+    </AuthPageShell>
   );
 }

@@ -18,6 +18,7 @@ import { useApiResource } from "@/lib/use-api-resource";
 
 type DraftMenuItem = {
   readonly key: string;
+  readonly menuItemId?: string;
   name: string;
   foodCategory: string;
   description: string;
@@ -34,6 +35,7 @@ function toDraftItems(pkg?: PackageDto): DraftMenuItem[] {
   if (!pkg) return [];
   return pkg.menuItems.map((item, index) => ({
     key: item.menuItemId || `existing-${index}`,
+    ...(item.menuItemId ? { menuItemId: item.menuItemId } : {}),
     name: item.name,
     foodCategory: item.foodCategory,
     description: item.description ?? "",
@@ -105,39 +107,78 @@ export function PackageEditor({ mode, packageId, initial }: PackageEditorProps) 
       .split("\n")
       .map((line) => line.trim())
       .filter(Boolean);
+    const trimmedName = name.trim();
+    const trimmedShortDescription = shortDescription.trim();
+    const trimmedDescription = description.trim();
+    const trimmedPrice = pricePerPerson.trim();
+    const trimmedMinGuests = minimumGuestCount.trim();
     const menuPayload = menuItems.map((item) => ({
+      ...(item.menuItemId ? { menuItemId: item.menuItemId } : {}),
       name: item.name.trim(),
       foodCategory: item.foodCategory.trim(),
       ...(item.description.trim() ? { description: item.description.trim() } : {}),
       ...(item.imageUrl.trim() ? { imageUrl: item.imageUrl.trim() } : {}),
     }));
 
-    if (mode === "new") {
-      if (
-        !name.trim() ||
-        !shortDescription.trim() ||
-        !description.trim() ||
-        !categoryId ||
-        images.length === 0 ||
-        !pricePerPerson ||
-        !minimumGuestCount ||
-        menuPayload.length === 0
-      ) {
-        setFormError("Complete all required fields and add at least one image and menu item.");
-        return;
-      }
+    if (
+      !trimmedName ||
+      !trimmedShortDescription ||
+      !trimmedDescription ||
+      !categoryId ||
+      images.length === 0 ||
+      !trimmedPrice ||
+      !trimmedMinGuests ||
+      menuPayload.length === 0
+    ) {
+      setFormError("Complete all required fields and add at least one image and menu item.");
+      return;
+    }
+    if (!/^\d{1,12}(?:\.\d{1,4})?$/.test(trimmedPrice) || Number(trimmedPrice) <= 0) {
+      setFormError("Price per person must be a positive decimal with at most 4 decimal places.");
+      return;
+    }
+    if (!/^\d+$/.test(trimmedMinGuests)) {
+      setFormError("Minimum guest count must be a positive whole number.");
+      return;
+    }
+    const minimumGuestCountValue = Number(trimmedMinGuests);
+    if (
+      !Number.isSafeInteger(minimumGuestCountValue) ||
+      minimumGuestCountValue < 1 ||
+      minimumGuestCountValue > 100000
+    ) {
+      setFormError("Minimum guest count must be between 1 and 100000.");
+      return;
+    }
+    const invalidMenuIndex = menuPayload.findIndex(
+      (item) => !item.name || !item.foodCategory,
+    );
+    if (invalidMenuIndex >= 0) {
+      setFormError(
+        `Menu item ${invalidMenuIndex + 1} requires a name and food category.`,
+      );
+      return;
+    }
+    if (mode === "edit" && initial?.additionalInformation && !additionalInformation.trim()) {
+      setFormError(
+        "Additional information cannot be cleared: enter replacement text or keep the current value.",
+      );
+      return;
     }
 
-    const payload: ManagerPackageInput = {};
-    if (name.trim()) payload.name = name.trim();
-    if (shortDescription.trim()) payload.shortDescription = shortDescription.trim();
-    if (description.trim()) payload.description = description.trim();
-    if (categoryId) payload.categoryId = categoryId;
-    if (imagesText.trim() || mode === "new") payload.images = images;
-    if (pricePerPerson) payload.pricePerPerson = pricePerPerson;
-    if (minimumGuestCount) payload.minimumGuestCount = Number(minimumGuestCount);
-    if (additionalInformation.trim()) payload.additionalInformation = additionalInformation.trim();
-    if (menuItems.length > 0 || mode === "new") payload.menuItems = menuPayload;
+    const payload: ManagerPackageInput = {
+      categoryId,
+      name: trimmedName,
+      shortDescription: trimmedShortDescription,
+      description: trimmedDescription,
+      images,
+      pricePerPerson: trimmedPrice,
+      minimumGuestCount: minimumGuestCountValue,
+      menuItems: menuPayload,
+      ...(additionalInformation.trim()
+        ? { additionalInformation: additionalInformation.trim() }
+        : {}),
+    };
 
     setSaving(true);
     const result =
@@ -217,7 +258,7 @@ export function PackageEditor({ mode, packageId, initial }: PackageEditorProps) 
             <select
               id="pkg-category"
               className="field-input"
-              value={categoryId || categories[0]?.id || ""}
+              value={categoryId}
               disabled={saving}
               onChange={(e) => setCategoryId(e.target.value)}
             >
@@ -228,6 +269,11 @@ export function PackageEditor({ mode, packageId, initial }: PackageEditorProps) 
                 </option>
               ))}
             </select>
+            {categories.length === 0 ? (
+              <p className="field-hint">
+                No categories are available yet. An Admin must create a category first.
+              </p>
+            ) : null}
           </FormField>
 
           <FormField id="pkg-price" label="Fixed price per person (BDT)">
@@ -235,7 +281,7 @@ export function PackageEditor({ mode, packageId, initial }: PackageEditorProps) 
               id="pkg-price"
               type="number"
               min={0}
-              step="0.01"
+              step="any"
               className="field-input"
               value={pricePerPerson}
               disabled={saving}
@@ -268,7 +314,11 @@ export function PackageEditor({ mode, packageId, initial }: PackageEditorProps) 
           </FormField>
 
           <div className="sm:col-span-2">
-            <FormField id="pkg-additional" label="Additional information (optional)">
+            <FormField
+              id="pkg-additional"
+              label="Additional information (optional)"
+              hint="Existing text can be replaced, but cannot be cleared to blank."
+            >
               <textarea
                 id="pkg-additional"
                 rows={3}
@@ -292,7 +342,12 @@ export function PackageEditor({ mode, packageId, initial }: PackageEditorProps) 
               Menu items are stored inside the package document; there is no separate menu API.
             </p>
           </div>
-          <button type="button" className="btn-secondary" disabled={saving} onClick={addMenuItem}>
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={saving || menuItems.length >= 100}
+            onClick={addMenuItem}
+          >
             Add menu item
           </button>
         </div>

@@ -8,7 +8,7 @@ import { ConfirmationDialog } from "@/components/dashboard/confirmation-dialog";
 import { DashboardError, DashboardLoading } from "@/components/dashboard/dashboard-states";
 import { DataTable } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
-import { InfoIcon, SpinnerIcon } from "@/components/ui/icons";
+import { ArrowRightIcon, InfoIcon, SpinnerIcon } from "@/components/ui/icons";
 import { FormField } from "@/components/ui/form-field";
 import { useToast } from "@/components/ui/toast-provider";
 import { describeApiError } from "@/lib/api-client";
@@ -211,6 +211,16 @@ function BookingDetailContent({ bookingId }: { readonly bookingId: string }) {
           </div>
         </dl>
 
+        {booking.verifiedPayment && (
+          <p className="mt-5 rounded-xl border border-line bg-paper/60 px-4 py-3 text-sm text-ink-muted">
+            Verified payment of{" "}
+            <span className="font-semibold text-ink">
+              {formatBdt(Number(booking.verifiedPayment.amount) || 0)}
+            </span>{" "}
+            recorded {booking.verifiedPayment.verifiedAt.slice(0, 10)}.
+          </p>
+        )}
+
         <div className="mt-6 flex flex-wrap gap-3">
           {booking.bookingStatus === "Pending" && (
             <ConfirmationDialog
@@ -235,6 +245,55 @@ function BookingDetailContent({ bookingId }: { readonly bookingId: string }) {
           )}
         </div>
       </section>
+
+      {((booking.bookingStatusHistory?.length ?? 0) > 0 ||
+        (booking.eventProgressHistory?.length ?? 0) > 0) && (
+        <section className="surface-card p-6 sm:p-7" aria-labelledby="booking-history-title">
+          <h2 id="booking-history-title" className="font-serif text-2xl text-ink">
+            Booking and event history
+          </h2>
+          <div className="mt-5 grid gap-6 md:grid-cols-2">
+            {(booking.bookingStatusHistory?.length ?? 0) > 0 && (
+              <div>
+                <h3 className="text-sm font-bold text-ink">Booking status changes</h3>
+                <ul className="mt-3 space-y-2 text-sm text-ink-muted">
+                  {booking.bookingStatusHistory?.map((entry, index) => (
+                    <li
+                      key={`${entry.changedAt}-${entry.to}-${index}`}
+                      className="rounded-lg border border-line px-3 py-2"
+                    >
+                      <span className="font-medium text-ink">{entry.from}</span> to{" "}
+                      <span className="font-medium text-ink">{entry.to}</span>
+                      <span className="ml-2 text-xs">
+                        {entry.changedAt.slice(0, 16).replace("T", " ")}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {(booking.eventProgressHistory?.length ?? 0) > 0 && (
+              <div>
+                <h3 className="text-sm font-bold text-ink">Event progress changes</h3>
+                <ul className="mt-3 space-y-2 text-sm text-ink-muted">
+                  {booking.eventProgressHistory?.map((entry, index) => (
+                    <li
+                      key={`${entry.changedAt}-${entry.to}-${index}`}
+                      className="rounded-lg border border-line px-3 py-2"
+                    >
+                      <span className="font-medium text-ink">{entry.from}</span> to{" "}
+                      <span className="font-medium text-ink">{entry.to}</span>
+                      <span className="ml-2 text-xs">
+                        {entry.changedAt.slice(0, 16).replace("T", " ")}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {checkout && (
         <section className="surface-card p-6 sm:p-7" aria-labelledby="checkout-title">
@@ -270,9 +329,19 @@ function BookingDetailContent({ bookingId }: { readonly bookingId: string }) {
 
       <section className="surface-card p-6 sm:p-7" aria-labelledby="booking-details-title">
         <h2 id="booking-details-title" className="font-serif text-2xl text-ink">
-          Event and pricing snapshot
+          Package, event, and pricing snapshot
         </h2>
         <dl className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div>
+            <dt className="field-label">Package</dt>
+            <dd className="text-sm">{booking.packageSnapshot.packageName}</dd>
+          </div>
+          {booking.packageSnapshot.categoryName && (
+            <div>
+              <dt className="field-label">Category</dt>
+              <dd className="text-sm">{booking.packageSnapshot.categoryName}</dd>
+            </div>
+          )}
           <div>
             <dt className="field-label">Event type</dt>
             <dd className="text-sm">{booking.event.eventType}</dd>
@@ -305,6 +374,29 @@ function BookingDetailContent({ bookingId }: { readonly bookingId: string }) {
               <dd className="text-sm text-ink-muted">{booking.event.specialRequirements}</dd>
             </div>
           )}
+          {booking.packageSnapshot.description && (
+            <div className="sm:col-span-2 lg:col-span-3">
+              <dt className="field-label">Package description</dt>
+              <dd className="text-sm leading-7 text-ink-muted">
+                {booking.packageSnapshot.description}
+              </dd>
+            </div>
+          )}
+          {booking.packageSnapshot.managerBusiness && (
+            <div className="sm:col-span-2 lg:col-span-3">
+              <dt className="field-label">Catering business</dt>
+              <dd className="space-y-1 text-sm text-ink-muted">
+                {Object.entries(booking.packageSnapshot.managerBusiness).map(([key, value]) => (
+                  <p key={key}>
+                    <span className="font-medium capitalize text-ink">
+                      {key.replace(/([A-Z])/g, " $1")}:
+                    </span>{" "}
+                    {value}
+                  </p>
+                ))}
+              </dd>
+            </div>
+          )}
         </dl>
 
         <h3 className="mt-7 font-serif text-xl text-ink">Booked menu</h3>
@@ -319,9 +411,18 @@ function BookingDetailContent({ bookingId }: { readonly bookingId: string }) {
       </section>
 
       <section className="space-y-4" aria-labelledby="attempts-title">
-        <h2 id="attempts-title" className="font-serif text-2xl text-ink">
-          Payment attempts
-        </h2>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <h2 id="attempts-title" className="font-serif text-2xl text-ink">
+            Payment attempts
+          </h2>
+          <Link
+            href="/dashboard/customer/payments"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline"
+          >
+            View all payment history
+            <ArrowRightIcon className="h-4 w-4" />
+          </Link>
+        </div>
         {attemptsResource.loading ? (
           <DashboardLoading label="Loading payment attempts..." />
         ) : attemptsResource.error ? (
@@ -339,6 +440,16 @@ function BookingDetailContent({ bookingId }: { readonly bookingId: string }) {
                 render: (attempt) => <span className="font-mono text-xs">{attempt.internalTransactionId}</span>,
               },
               {
+                key: "provider",
+                header: "Provider transaction ID",
+                render: (attempt) =>
+                  attempt.providerTransactionId ? (
+                    <span className="font-mono text-xs">{attempt.providerTransactionId}</span>
+                  ) : (
+                    <span className="text-xs text-ink-muted">Not available</span>
+                  ),
+              },
+              {
                 key: "amount",
                 header: "Amount",
                 render: (attempt) => `${formatBdt(Number(attempt.amount) || 0)} ${attempt.currency}`,
@@ -352,6 +463,16 @@ function BookingDetailContent({ bookingId }: { readonly bookingId: string }) {
                 key: "initiated",
                 header: "Initiated",
                 render: (attempt) => attempt.initiatedAt.slice(0, 16).replace("T", " "),
+              },
+              {
+                key: "completed",
+                header: "Verified / failed",
+                render: (attempt) =>
+                  attempt.verifiedAt
+                    ? `Verified ${attempt.verifiedAt.slice(0, 16).replace("T", " ")}`
+                    : attempt.failedAt
+                      ? `Failed ${attempt.failedAt.slice(0, 16).replace("T", " ")}`
+                      : "Pending",
               },
               {
                 key: "verify",

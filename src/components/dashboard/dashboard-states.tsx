@@ -1,6 +1,8 @@
 "use client";
 
+import { useId } from "react";
 import { InfoIcon, SpinnerIcon } from "@/components/ui/icons";
+import { formatBdt } from "@/lib/format";
 
 type DashboardLoadingProps = {
   readonly label?: string;
@@ -10,9 +12,14 @@ export function DashboardLoading({
   label = "Loading live data...",
 }: DashboardLoadingProps) {
   return (
-    <div className="surface-card flex items-center justify-center gap-3 p-10">
-      <SpinnerIcon className="h-5 w-5 animate-spin text-brand" />
-      <p className="text-sm text-ink-muted" role="status">
+    <div className="surface-card flex min-h-32 items-center justify-center gap-3 p-8">
+      <span
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E8F0EB] text-[#173D32]"
+        aria-hidden="true"
+      >
+        <SpinnerIcon className="h-5 w-5 animate-spin" />
+      </span>
+      <p className="text-sm font-medium text-[#66716A]" role="status">
         {label}
       </p>
     </div>
@@ -26,18 +33,26 @@ type DashboardErrorProps = {
 
 export function DashboardError({ message, onRetry }: DashboardErrorProps) {
   return (
-    <div className="status-note flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <div
+      className="surface-card flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between"
+      style={{ borderColor: "#E8C9C4" }}
+    >
       <div className="flex gap-3">
-        <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#a33f34]" />
+        <span
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FBF0EE] text-[#A94438]"
+          aria-hidden="true"
+        >
+          <InfoIcon className="h-5 w-5" />
+        </span>
         <div>
-          <p className="font-semibold">Unable to load live data</p>
-          <p className="mt-1 text-sm" role="alert">
+          <p className="font-semibold text-[#252923]">Unable to load live data</p>
+          <p className="mt-1 text-sm leading-6 text-[#66716A]" role="alert">
             {message}
           </p>
         </div>
       </div>
       {onRetry && (
-        <button type="button" onClick={onRetry} className="btn-secondary w-fit">
+        <button type="button" onClick={onRetry} className="btn-secondary w-fit shrink-0">
           Try again
         </button>
       )}
@@ -57,24 +72,37 @@ export function DistributionBars({
   buckets,
   emptyLabel = "No records yet.",
 }: DistributionBarsProps) {
+  const titleId = useId();
   const max = Math.max(1, ...buckets.map((bucket) => bucket.count));
 
   return (
-    <section className="surface-card p-6">
-      <h3 className="font-serif text-xl text-ink">{title}</h3>
+    <section className="surface-card p-5 sm:p-6" aria-labelledby={titleId}>
+      <h3 id={titleId} className="text-base font-semibold text-[#252923]">
+        {title}
+      </h3>
+      <p className="mt-1 text-xs leading-5 text-[#66716A]">
+        Recorded totals for the current data.
+      </p>
       {buckets.length === 0 ? (
-        <p className="mt-4 text-sm text-ink-muted">{emptyLabel}</p>
+        <p className="mt-5 text-sm text-[#66716A]" role="status">
+          {emptyLabel}
+        </p>
       ) : (
-        <ul className="mt-5 space-y-3">
+        <ul className="mt-5 space-y-3.5" aria-label={`${title} data summary`}>
           {buckets.map((bucket) => (
             <li key={bucket.key} className="space-y-1.5">
               <div className="flex items-center justify-between gap-3 text-sm">
-                <span className="font-medium text-ink">{bucket.key}</span>
-                <span className="tabular-nums text-ink-muted">{bucket.count}</span>
+                <span className="font-medium text-[#252923]">{bucket.key}</span>
+                <span className="font-semibold tabular-nums text-[#66716A]">
+                  {bucket.count}
+                </span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-paper-strong">
+              <div
+                className="h-2 overflow-hidden rounded-full bg-[#EDF1EC]"
+                aria-hidden="true"
+              >
                 <div
-                  className="h-full rounded-full bg-brand"
+                  className="h-full rounded-full bg-[#173D32]"
                   style={{ width: `${(bucket.count / max) * 100}%` }}
                 />
               </div>
@@ -95,37 +123,78 @@ type MonthlyRevenueChartProps = {
 };
 
 export function MonthlyRevenueChart({ buckets }: MonthlyRevenueChartProps) {
+  const titleId = useId();
   const max = Math.max(
     1,
     ...buckets.map((bucket) => Number(bucket.revenueReceived) || 0),
   );
 
   return (
-    <section className="surface-card p-6">
-      <h3 className="font-serif text-xl text-ink">Verified monthly revenue</h3>
+    <section className="surface-card p-5 sm:p-6" aria-labelledby={titleId}>
+      <h3 id={titleId} className="text-base font-semibold text-[#252923]">
+        Verified monthly revenue
+      </h3>
+      <p className="mt-1 text-xs leading-5 text-[#66716A]">
+        Backend-verified successful payments by month.
+      </p>
       {buckets.length === 0 ? (
-        <p className="mt-4 text-sm text-ink-muted">
+        <p className="mt-5 text-sm text-[#66716A]" role="status">
           No backend-verified successful payments yet.
         </p>
       ) : (
-        <div className="mt-5 flex h-40 items-end gap-3 overflow-x-auto pb-1">
-          {buckets.map((bucket) => {
-            const amount = Number(bucket.revenueReceived) || 0;
-            return (
-              <div key={bucket.month} className="flex min-w-[5rem] flex-1 flex-col items-center gap-2">
-                <span className="text-xs tabular-nums text-ink-muted">
-                  {amount.toLocaleString("en-BD")}
-                </span>
-                <div
-                  className="w-full max-w-[3rem] rounded-t-lg bg-accent"
-                  style={{ height: `${Math.max(6, (amount / max) * 100)}%` }}
-                  title={`${bucket.month}: BDT ${bucket.revenueReceived}`}
-                />
-                <span className="text-xs font-medium text-ink">{bucket.month}</span>
-              </div>
-            );
-          })}
-        </div>
+        <>
+          <div
+            className="mt-5 overflow-x-auto rounded-xl border border-[#E2E6DF] bg-[#FAFBF8] px-4 pb-3 pt-4"
+            aria-hidden="true"
+          >
+            <div className="flex h-44 min-w-max items-end gap-4">
+              {buckets.map((bucket) => {
+                const amount = Number(bucket.revenueReceived) || 0;
+                return (
+                  <div
+                    key={bucket.month}
+                    className="flex min-w-[5rem] flex-1 flex-col items-center gap-2"
+                  >
+                    <span className="text-xs tabular-nums text-[#66716A]">
+                      {amount.toLocaleString("en-BD")}
+                    </span>
+                    <div className="flex h-28 w-full items-end justify-center">
+                      <div
+                        className="w-full max-w-[2.75rem] rounded-t-lg bg-[#C87553]"
+                        style={{ height: `${Math.max(6, (amount / max) * 100)}%` }}
+                        title={`${bucket.month}: BDT ${bucket.revenueReceived}`}
+                      />
+                    </div>
+                    <span className="text-xs font-medium text-[#252923]">
+                      {bucket.month}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <ul
+            className="mt-4 grid gap-2 sm:grid-cols-2"
+            aria-label="Verified monthly revenue data summary"
+          >
+            {buckets.map((bucket) => {
+              const amount = Number(bucket.revenueReceived) || 0;
+              return (
+                <li
+                  key={bucket.month}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-[#E2E6DF] px-3 py-2 text-xs"
+                >
+                  <span className="font-semibold text-[#252923]">{bucket.month}</span>
+                  <span className="text-right tabular-nums text-[#66716A]">
+                    {formatBdt(amount)} · {bucket.successfulTransactions} successful{" "}
+                    {bucket.successfulTransactions === 1 ? "transaction" : "transactions"}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
     </section>
   );

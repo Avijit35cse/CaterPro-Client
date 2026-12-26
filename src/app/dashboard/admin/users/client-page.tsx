@@ -2,19 +2,29 @@
 
 import { useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { AdminRoleControl, type AssignableUserRole } from "@/components/dashboard/admin-role-control";
 import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-header";
 import { DashboardError, DashboardLoading } from "@/components/dashboard/dashboard-states";
 import { DataTable } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { SearchIcon } from "@/components/ui/icons";
 import { useToast } from "@/components/ui/toast-provider";
-import { getAdminCustomers, getAdminManagers, setManagerActive } from "@/lib/admin-client";
+import {
+  getAdminCustomers,
+  getAdminManagers,
+  setManagerActive,
+  setUserRole,
+} from "@/lib/admin-client";
 import { describeApiError } from "@/lib/api-client";
 import type { UserSummaryDto } from "@/lib/domain-types";
 import { useApiResource } from "@/lib/use-api-resource";
 
+function userDisplayName(user: UserSummaryDto): string {
+  return user.name ?? user.email ?? user.id;
+}
+
 export default function AdminUsersClientPage() {
-  const { role } = useAuth();
+  const { role, profile } = useAuth();
   const { showToast } = useToast();
   const isAdmin = role === "Admin";
   const [search, setSearch] = useState("");
@@ -33,6 +43,8 @@ export default function AdminUsersClientPage() {
   );
 
   if (!isAdmin) return <DashboardLoading label="Confirming your role..." />;
+
+  const selfUserId = profile?.id;
 
   function applySearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -55,12 +67,67 @@ export default function AdminUsersClientPage() {
     await managers.reload();
   }
 
+  async function changeUserRole(
+    user: UserSummaryDto,
+    nextRole: AssignableUserRole,
+  ) {
+    setBusyId(user.id);
+    try {
+      const result = await setUserRole(user.id, nextRole);
+      if (!result.ok) {
+        showToast({
+          tone: "error",
+          title: "Role update failed",
+          description: describeApiError(result),
+        });
+        return;
+      }
+
+      showToast({
+        tone: "success",
+        title: "Role updated",
+        description: `${userDisplayName(user)} is now ${result.data.role}.`,
+      });
+      await Promise.all([customers.reload(), managers.reload()]);
+    } catch {
+      showToast({
+        tone: "error",
+        title: "Role update failed",
+        description: "Unable to update the account role. Please try again.",
+      });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function renderRoleControl(
+    user: UserSummaryDto,
+    currentRole: AssignableUserRole,
+  ) {
+    const isSelf = Boolean(selfUserId) && selfUserId === user.id;
+
+    return (
+      <div className="space-y-2">
+        <StatusBadge label={currentRole} />
+        <AdminRoleControl
+          key={`${user.id}-${currentRole}`}
+          userName={userDisplayName(user)}
+          currentRole={currentRole}
+          disabled={!selfUserId || isSelf}
+          disabledLabel={isSelf ? "Current account" : "Role change unavailable"}
+          busy={busyId === user.id}
+          onChange={(nextRole) => changeUserRole(user, nextRole)}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-8">
       <DashboardPageHeader
         eyebrow="User governance"
         title="Customers and catering managers."
-        description="Admin-only account lists and manager activation controls. Manager grants follow the Admin-controlled request/approval workflow; users cannot assign their own roles."
+        description="Admin-only account lists, role management, and manager activation controls. Role changes require confirmation, and an Admin cannot change their own role."
       />
 
       <section className="surface-card p-5 sm:p-6" aria-labelledby="user-search-title">
@@ -109,7 +176,11 @@ export default function AdminUsersClientPage() {
             columns={[
               { key: "label", header: "Customer", render: (u) => <span className="font-semibold">{u.name ?? u.email ?? u.id}</span> },
               { key: "contact", header: "Contact", render: (u) => u.profile?.contactNumber ?? u.email ?? "—" },
-              { key: "role", header: "Role", render: () => <StatusBadge label="Customer" tone="neutral" /> },
+              {
+                key: "role",
+                header: "Role and access",
+                render: (u) => renderRoleControl(u, "Customer"),
+              },
               { key: "id", header: "User ID", render: (u) => <span className="font-mono text-xs">{u.id}</span> },
             ]}
           />
@@ -134,6 +205,11 @@ export default function AdminUsersClientPage() {
               { key: "label", header: "Manager", render: (u) => <span className="font-semibold">{u.name ?? u.email ?? u.id}</span> },
               { key: "contact", header: "Contact", render: (u) => u.profile?.contactNumber ?? u.email ?? "—" },
               { key: "business", header: "Business", render: (u) => u.businessProfile?.businessName ?? "—" },
+              {
+                key: "role",
+                header: "Role and access",
+                render: (u) => renderRoleControl(u, "Catering Manager"),
+              },
               {
                 key: "state",
                 header: "Activation",

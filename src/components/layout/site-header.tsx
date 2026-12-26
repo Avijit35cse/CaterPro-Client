@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
-import { CloseIcon, MenuIcon, SpinnerIcon } from "@/components/ui/icons";
+import { ArrowRightIcon, CloseIcon, MenuIcon, SpinnerIcon } from "@/components/ui/icons";
 import { PUBLIC_NAV_ITEMS } from "@/lib/site-data";
 import { getDashboardHrefForRole } from "@/lib/auth-client";
 import { BrandMark } from "./brand-mark";
@@ -98,9 +98,9 @@ export function SiteHeader() {
   const dashboardHref = getDashboardHrefForRole(role);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-line/80 bg-paper/95 backdrop-blur supports-[backdrop-filter]:bg-paper/85">
+    <header className="sticky top-0 z-50 border-b border-forest/10 bg-ivory/95 backdrop-blur-md supports-[backdrop-filter]:bg-ivory/88">
       <div className="container-shell">
-        <div className="flex min-h-[4.75rem] items-center justify-between gap-4">
+        <div className="flex min-h-[4.75rem] items-center justify-between gap-4 sm:min-h-[5.25rem]">
           <BrandMark />
 
           <nav className="hidden items-center gap-7 lg:flex" aria-label="Primary">
@@ -111,8 +111,10 @@ export function SiteHeader() {
                   key={item.label}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`text-[0.94rem] font-medium transition-colors hover:text-brand ${
-                    active ? "text-brand" : "text-ink-muted"
+                  className={`border-b py-3 text-[0.82rem] font-medium tracking-[0.02em] transition-colors hover:border-terracotta hover:text-forest ${
+                    active
+                      ? "border-terracotta text-forest"
+                      : "border-transparent text-ink-muted"
                   }`}
                 >
                   {item.label}
@@ -142,8 +144,8 @@ export function SiteHeader() {
                 <Link
                   href="/login"
                   aria-current={isActive("/login") ? "page" : undefined}
-                  className={`px-3 py-2 text-[0.94rem] font-semibold transition-colors hover:text-brand ${
-                    isActive("/login") ? "text-brand" : "text-ink-muted"
+                  className={`px-3 py-2 text-sm font-semibold transition-colors hover:text-forest ${
+                    isActive("/login") ? "text-forest" : "text-ink-muted"
                   }`}
                 >
                   Log in
@@ -161,7 +163,7 @@ export function SiteHeader() {
           <button
             ref={buttonRef}
             type="button"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-white text-ink transition-colors hover:border-brand hover:text-brand lg:hidden"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-forest/20 bg-transparent text-forest transition-colors hover:border-forest hover:bg-forest hover:text-ivory lg:hidden"
             aria-expanded={open}
             aria-controls={panelId}
             aria-label={open ? "Close menu" : "Open menu"}
@@ -182,10 +184,10 @@ export function SiteHeader() {
       <div
         id={panelId}
         ref={panelRef}
-        className={`border-t border-line bg-paper lg:hidden ${open ? "block" : "hidden"}`}
+        className={`max-h-[calc(100dvh-4.75rem)] overflow-y-auto border-t border-forest/10 bg-ivory shadow-xl lg:hidden ${open ? "block" : "hidden"}`}
       >
-        <nav className="container-shell py-4" aria-label="Mobile primary">
-          <div className="flex flex-col">
+        <nav className="container-shell py-5" aria-label="Mobile primary">
+          <div className="flex flex-col gap-1">
             {PUBLIC_NAV_ITEMS.map((item) => {
               const active = isActive(item.href);
               return (
@@ -193,25 +195,28 @@ export function SiteHeader() {
                   key={item.label}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`rounded-lg px-2 py-3 text-base font-medium transition-colors hover:bg-brand-soft hover:text-brand ${
-                    active ? "text-brand" : "text-ink"
+                  className={`flex min-h-12 items-center justify-between gap-4 rounded-xl px-4 py-3 text-base font-medium transition-colors ${
+                    active
+                      ? "bg-forest text-ivory"
+                      : "text-ink hover:bg-white/70 hover:text-forest"
                   }`}
                   onClick={() => closeMenu(false)}
                 >
                   {item.label}
+                  <ArrowRightIcon className="h-4 w-4 shrink-0" />
                 </Link>
               );
             })}
           </div>
           {isPending ? (
-            <p className="mt-4 flex items-center gap-2 border-t border-line pt-4 text-sm text-ink-muted" role="status">
+            <p className="mt-5 flex items-center gap-2 border-t border-line pt-5 text-sm text-ink-muted" role="status">
               <SpinnerIcon className="h-4 w-4 animate-spin text-brand" />
               Checking session
             </p>
           ) : user ? (
-            <div className="mt-4 grid gap-3 border-t border-line pt-4">
-              <p className="text-sm font-semibold text-ink">
-                Signed in as <span className="text-brand">{user.name}</span>
+            <div className="mt-5 grid min-w-0 gap-3 border-t border-line pt-5">
+              <p className="min-w-0 break-words text-sm text-ink-muted">
+                Signed in as <span className="font-semibold text-forest">{user.name}</span>
               </p>
               <Link
                 href={dashboardHref}
@@ -236,7 +241,7 @@ export function SiteHeader() {
               )}
             </div>
           ) : (
-            <div className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
+            <div className="mt-5 grid gap-3 border-t border-line pt-5 min-[420px]:grid-cols-2">
               <Link
                 href="/login"
                 className="btn-secondary w-full"

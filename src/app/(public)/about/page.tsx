@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 const PRINCIPLES = [
   {
     title: "Fixed-price packages",
-    body: "Packages are built around a clear price per person and a minimum guest requirement. There is no negotiation, quotation, advance payment, or partial payment workflow in MVP.",
+    body: "Packages are built around a clear price per person and a minimum guest requirement. There is no negotiation, quotation, advance payment, or partial payment workflow.",
   },
   {
     title: "Separate booking and service states",
@@ -19,7 +19,7 @@ const PRINCIPLES = [
   },
   {
     title: "Payment after completed service",
-    body: "Customer payment becomes available only after event progress reaches Completed. Payment amounts are calculated and verified on the backend using the immutable booking-time price snapshot.",
+    body: "Customer payment becomes available only after event progress reaches Completed. Payment amounts are calculated and verified securely from the booking-time price snapshot.",
   },
   {
     title: "Role-based access",
@@ -39,13 +39,14 @@ export default function AboutPage() {
       <section className="container-shell space-y-12 py-12 sm:py-16">
         <div className="max-w-3xl">
           <p className="section-kicker">What CaterPro is</p>
-          <h2 className="section-title mt-4">Built around the confirmed workflow.</h2>
+          <h2 className="section-title mt-4">Built around clear, trackable steps.</h2>
           <p className="section-lead mt-4">
             The platform brings package discovery, booking requests, event
             progress tracking, and post-service payment into one place for
-            customers, catering managers, and administrators. This site is an
-            interface preview while backend services are being connected; no
-            live bookings or payments are processed here.
+            customers, catering managers, and administrators. Customers can
+            compare packages, follow their event details, and pay after service
+            completion, while managers and administrators manage their
+            responsibilities through role-based workspaces.
           </p>
         </div>
 
@@ -62,10 +63,10 @@ export default function AboutPage() {
 
         <div className="surface-card flex flex-col gap-5 p-7 sm:flex-row sm:items-center sm:justify-between sm:p-9">
           <div className="max-w-2xl">
-            <h2 className="font-serif text-2xl text-ink">Explore the package layouts</h2>
+            <h2 className="font-serif text-2xl text-ink">Explore the package collection</h2>
             <p className="mt-2 text-sm leading-7 text-ink-muted">
-              Preview sample package details and see how pricing, guest minimums,
-              and menu information will be presented.
+              Browse available packages and review pricing, minimum guest counts,
+              and menu details before requesting a booking.
             </p>
           </div>
           <Link href="/packages" className="btn-primary w-fit">

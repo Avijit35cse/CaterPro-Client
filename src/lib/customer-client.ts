@@ -1,5 +1,6 @@
 import { getApi, patchApi, postApi, type ApiResult } from "@/lib/api-client";
 import type {
+  BookingCreatedDto,
   BookingDto,
   CustomerDashboardDto,
   NotificationDto,
@@ -52,8 +53,8 @@ export function getCustomerBookings(
 
 export function createBooking(
   input: NewBookingInput,
-): Promise<ApiResult<BookingDto>> {
-  return postApi<BookingDto>("/api/v1/bookings", input);
+): Promise<ApiResult<BookingCreatedDto>> {
+  return postApi<BookingCreatedDto>("/api/v1/bookings", input);
 }
 
 export function getBookingById(
@@ -64,8 +65,8 @@ export function getBookingById(
 
 export function cancelBooking(
   bookingId: string,
-): Promise<ApiResult<{ bookingId: string; bookingStatus: string }>> {
-  return postApi<{ bookingId: string; bookingStatus: string }>(
+): Promise<ApiResult<{ bookingId: string; bookingStatus: string; eventProgress: string }>> {
+  return postApi<{ bookingId: string; bookingStatus: string; eventProgress: string }>(
     `/api/v1/bookings/${encodeURIComponent(bookingId)}/cancellation`,
     {},
   );
@@ -166,6 +167,7 @@ export function getAiChatReply(input: {
     readonly pricePerPerson: string;
     readonly currency: string;
   }[];
+  readonly catalogEmpty?: boolean;
 }>> {
   return postApi("/api/v1/ai/chat", input, { authenticated: false });
 }

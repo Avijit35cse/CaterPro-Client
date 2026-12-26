@@ -69,6 +69,15 @@ export type BookingDto = {
   readonly updatedAt: string;
 };
 
+/** Response returned by `POST /api/v1/bookings` after a booking request is created. */
+export type BookingCreatedDto = {
+  readonly bookingId: string;
+  readonly bookingReference: string;
+  readonly bookingStatus: BookingStatus;
+  readonly eventProgress: EventProgress;
+  readonly pricingSnapshot: BookingDto["pricingSnapshot"];
+};
+
 export type PaymentAttemptDto = {
   readonly id: string;
   readonly internalTransactionId: string;
@@ -167,6 +176,7 @@ export type ManagerDashboardDto = {
   readonly completedEvents: number;
   readonly revenueReceived: string;
   readonly completedBookingsAwaitingPayment: number;
+  readonly recentBookings: readonly BookingDto[];
   readonly paymentSummary: {
     readonly revenueReceived: string;
     readonly successfulTransactions: number;

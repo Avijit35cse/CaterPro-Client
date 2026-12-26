@@ -3,6 +3,12 @@ export type DashboardRole = "customer" | "manager" | "admin";
 export type DashboardNavItem = {
   label: string;
   href: string;
+  group?: string;
+};
+
+export type DashboardNavGroup = {
+  label: string;
+  items: DashboardNavItem[];
 };
 
 export type DashboardNavConfig = {
@@ -22,11 +28,13 @@ export const DASHBOARD_NAV: Record<DashboardRole, DashboardNavConfig> = {
     homeLabel: "Customer dashboard",
     sectionLabel: "Customer workspace",
     items: [
-      { label: "Overview", href: "/dashboard/customer/dashboard" },
-      { label: "My bookings", href: "/dashboard/customer/bookings" },
-      { label: "My reviews", href: "/dashboard/customer/reviews" },
-      { label: "Notifications", href: "/dashboard/customer/notifications" },
-      { label: "My profile", href: "/dashboard/customer/profile" },
+      { label: "Overview", href: "/dashboard/customer/dashboard", group: "Workspace" },
+      { label: "Explore packages", href: "/dashboard/customer/packages", group: "Workspace" },
+      { label: "My bookings", href: "/dashboard/customer/bookings", group: "Workspace" },
+      { label: "Payment history", href: "/dashboard/customer/payments", group: "Workspace" },
+      { label: "My reviews", href: "/dashboard/customer/reviews", group: "Account" },
+      { label: "Notifications", href: "/dashboard/customer/notifications", group: "Account" },
+      { label: "My profile", href: "/dashboard/customer/profile", group: "Account" },
     ],
   },
   manager: {
@@ -36,11 +44,13 @@ export const DASHBOARD_NAV: Record<DashboardRole, DashboardNavConfig> = {
     homeLabel: "Manager dashboard",
     sectionLabel: "Catering manager workspace",
     items: [
-      { label: "Overview", href: "/dashboard/manager/dashboard" },
-      { label: "My packages", href: "/dashboard/manager/packages" },
-      { label: "Bookings", href: "/dashboard/manager/bookings" },
-      { label: "Notifications", href: "/dashboard/manager/notifications" },
-      { label: "Business profile", href: "/dashboard/manager/profile" },
+      { label: "Overview", href: "/dashboard/manager/dashboard", group: "Operations" },
+      { label: "My packages", href: "/dashboard/manager/packages", group: "Operations" },
+      { label: "Bookings", href: "/dashboard/manager/bookings", group: "Operations" },
+      { label: "Events", href: "/dashboard/manager/events", group: "Operations" },
+      { label: "Payments", href: "/dashboard/manager/payments", group: "Operations" },
+      { label: "Notifications", href: "/dashboard/manager/notifications", group: "Account" },
+      { label: "Business profile", href: "/dashboard/manager/profile", group: "Account" },
     ],
   },
   admin: {
@@ -50,15 +60,36 @@ export const DASHBOARD_NAV: Record<DashboardRole, DashboardNavConfig> = {
     homeLabel: "Admin dashboard",
     sectionLabel: "Platform administration",
     items: [
-      { label: "Overview", href: "/dashboard/admin/dashboard" },
-      { label: "Users", href: "/dashboard/admin/users" },
-      { label: "Manager requests", href: "/dashboard/admin/manager-requests" },
-      { label: "Categories", href: "/dashboard/admin/categories" },
-      { label: "Packages", href: "/dashboard/admin/packages" },
-      { label: "Bookings", href: "/dashboard/admin/bookings" },
+      { label: "Overview", href: "/dashboard/admin/dashboard", group: "Overview" },
+      { label: "Customers", href: "/dashboard/admin/customers", group: "People" },
+      { label: "Managers", href: "/dashboard/admin/managers", group: "People" },
+      { label: "Users", href: "/dashboard/admin/users", group: "People" },
+      { label: "Manager requests", href: "/dashboard/admin/manager-requests", group: "People" },
+      { label: "Categories", href: "/dashboard/admin/categories", group: "Catalog" },
+      { label: "Packages", href: "/dashboard/admin/packages", group: "Catalog" },
+      { label: "Bookings", href: "/dashboard/admin/bookings", group: "Operations" },
+      { label: "Transactions", href: "/dashboard/admin/transactions", group: "Operations" },
     ],
   },
 };
+
+export function groupDashboardNavItems(
+  items: readonly DashboardNavItem[],
+): DashboardNavGroup[] {
+  const groups: DashboardNavGroup[] = [];
+
+  for (const item of items) {
+    const label = item.group ?? "Workspace";
+    const existing = groups.find((group) => group.label === label);
+    if (existing) {
+      existing.items.push(item);
+    } else {
+      groups.push({ label, items: [item] });
+    }
+  }
+
+  return groups;
+}
 
 export function getDashboardBreadcrumbs(
   config: DashboardNavConfig,

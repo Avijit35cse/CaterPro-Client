@@ -1,0 +1,642 @@
+﻿"use client";
+
+import { useMemo, useState, type FormEvent } from "react";
+import { useAuth } from "@/components/auth/auth-provider";
+import { ConfirmationDialog } from "@/components/dashboard/confirmation-dialog";
+import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-header";
+import { DashboardError, DashboardLoading } from "@/components/dashboard/dashboard-states";
+import { DataTable } from "@/components/dashboard/data-table";
+import { StatusBadge } from "@/components/dashboard/status-badge";
+import { FormField } from "@/components/ui/form-field";
+import { SearchIcon } from "@/components/ui/icons";
+import { useToast } from "@/components/ui/toast-provider";
+import {
+  deleteAdminPackage,
+  getAdminCategories,
+  getAdminManagers,
+  getAdminPackages,
+  updateAdminPackage,
+} from "@/lib/admin-client";
+import { describeApiError } from "@/lib/api-client";
+import type { CategoryDto, PackageDto, UserSummaryDto } from "@/lib/domain-types";
+import { formatBdt } from "@/lib/format";
+import { useApiResource } from "@/lib/use-api-resource";
+
+const PAGE_SIZE = 12;
+
+type Filters = {
+  readonly search?: string;
+  readonly categoryId?: string;
+  readonly managerId?: string;
+  readonly minPrice?: string;
+  readonly maxPrice?: string;
+};
+
+function displayMoney(value: string): string {
+  const n = Number(value);
+  return Number.isFinite(n) ? formatBdt(n) : `BDT ${value}`;
+}
+
+function displayUser(user: UserSummaryDto | undefined, fallbackId: string): string {
+  if (!user) return fallbackId;
+  return user.businessProfile?.businessName || user.name || user.email || fallbackId;
+}
+
+export default function AdminPackagesClientPage() {
+  const { role } = useAuth();
+  const { showToast } = useToast();
+  const isAdmin = role === "Admin";
+
+  const [draftSearch, setDraftSearch] = useState("");
+  const [draftCategoryId, setDraftCategoryId] = useState("");
+  const [draftManagerId, setDraftManagerId] = useState("");
+  const [draftMinPrice, setDraftMinPrice] = useState("");
+  const [draftMaxPrice, setDraftMaxPrice] = useState("");
+  const [filters, setFilters] = useState<Filters>({});
+  const [page, setPage] = useState(1);
+  const [validationMessage, setValidationMessage] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [selected, setSelected] = useState<PackageDto | null>(null);
+  const [edit, setEdit] = useState<PackageDto | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editShort, setEditShort] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editPrice, setEditPrice] = useState("");
+  const [editMinGuests, setEditMinGuests] = useState("");
+  const [editCategoryId, setEditCategoryId] = useState("");
+  const [editAdditional, setEditAdditional] = useState("");
+  const [additionalError, setAdditionalError] = useState<string | null>(null);
+  const [editFeatured, setEditFeatured] = useState(false);
+
+  const packages = useApiResource<PackageDto[]>(
+    () => getAdminPackages({ ...filters, page, limit: PAGE_SIZE }),
+    [filters, page],
+    isAdmin,
+  );
+  const categories = useApiResource<CategoryDto[]>(
+    () => getAdminCategories({ limit: 100 }),
+    [],
+    isAdmin,
+  );
+  const managers = useApiResource<UserSummaryDto[]>(
+    () => getAdminManagers({ limit: 100 }),
+    [],
+    isAdmin,
+  );
+
+  const categoryById = useMemo(() => {
+    const map = new Map<string, CategoryDto>();
+    for (const c of categories.data ?? []) map.set(c.id, c);
+    return map;
+  }, [categories.data]);
+
+  const managerById = useMemo(() => {
+    const map = new Map<string, UserSummaryDto>();
+    for (const m of managers.data ?? []) map.set(m.id, m);
+    return map;
+  }, [managers.data]);
+
+  if (!isAdmin) return <DashboardLoading label="Confirming your role..." />;
+
+  function applyFilters(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const minPrice = draftMinPrice.trim();
+    const maxPrice = draftMaxPrice.trim();
+    if (minPrice && maxPrice && Number(minPrice) > Number(maxPrice)) {
+      setValidationMessage("Minimum price cannot exceed maximum price.");
+      return;
+    }
+    setValidationMessage(null);
+    setFilters({
+      ...(draftSearch.trim() ? { search: draftSearch.trim() } : {}),
+      ...(draftCategoryId ? { categoryId: draftCategoryId } : {}),
+      ...(draftManagerId ? { managerId: draftManagerId } : {}),
+      ...(minPrice ? { minPrice } : {}),
+      ...(maxPrice ? { maxPrice } : {}),
+    });
+    setPage(1);
+  }
+
+  function resetFilters() {
+    setDraftSearch("");
+    setDraftCategoryId("");
+    setDraftManagerId("");
+    setDraftMinPrice("");
+    setDraftMaxPrice("");
+    setValidationMessage(null);
+    setFilters({});
+    setPage(1);
+  }
+
+  function openEdit(pkg: PackageDto) {
+    setSelected(null);
+    setEdit(pkg);
+    setEditName(pkg.name);
+    setEditShort(pkg.shortDescription);
+    setEditDescription(pkg.description);
+    setEditPrice(pkg.pricePerPerson);
+    setEditMinGuests(String(pkg.minimumGuestCount));
+    setEditCategoryId(pkg.categoryId);
+    setEditAdditional(pkg.additionalInformation ?? "");
+    setAdditionalError(null);
+    setEditFeatured(pkg.isFeatured === true);
+  }
+
+  function closeEdit() {
+    setEdit(null);
+    setAdditionalError(null);
+  }
+
+  async function handleUpdate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!edit) return;
+    const price = editPrice.trim();
+    const minGuests = Number(editMinGuests);
+    if (!price) {
+      showToast({ tone: "error", title: "Price is required" });
+      return;
+    }
+    if (!Number.isInteger(minGuests) || minGuests < 1) {
+      showToast({ tone: "error", title: "Minimum guests must be a positive whole number" });
+      return;
+    }
+
+    const currentAdditional = edit.additionalInformation ?? "";
+    const nextAdditional = editAdditional.trim();
+    if (!nextAdditional && currentAdditional) {
+      const message =
+        "Additional information cannot be cleared: the API ignores empty values, so the existing text would remain. Enter replacement text or keep the current value.";
+      setAdditionalError(message);
+      showToast({
+        tone: "error",
+        title: "Additional information cannot be cleared",
+        description: message,
+      });
+      return;
+    }
+    setAdditionalError(null);
+
+    const input: Record<string, unknown> = {};
+    if (editName.trim() !== edit.name) input.name = editName.trim();
+    if (editShort.trim() !== edit.shortDescription) input.shortDescription = editShort.trim();
+    if (editDescription.trim() !== edit.description) input.description = editDescription.trim();
+    if (price !== edit.pricePerPerson) input.pricePerPerson = price;
+    if (minGuests !== edit.minimumGuestCount) input.minimumGuestCount = minGuests;
+    if (editCategoryId !== edit.categoryId) input.categoryId = editCategoryId;
+    if (nextAdditional !== currentAdditional) input.additionalInformation = nextAdditional;
+    if (editFeatured !== (edit.isFeatured === true)) input.isFeatured = editFeatured;
+
+    if (Object.keys(input).length === 0) {
+      showToast({ tone: "info", title: "No changes to save" });
+      return;
+    }
+
+    setBusyId(edit.id);
+    const result = await updateAdminPackage(edit.id, input);
+    setBusyId(null);
+    if (!result.ok) {
+      showToast({ tone: "error", title: "Could not update package", description: describeApiError(result) });
+      return;
+    }
+    showToast({
+      tone: "success",
+      title: "Package updated",
+      description: `Updated: ${result.data.updatedFields.join(", ")}.`,
+    });
+    closeEdit();
+    await packages.reload();
+  }
+
+  async function handleDelete(packageId: string) {
+    setBusyId(packageId);
+    const result = await deleteAdminPackage(packageId);
+    setBusyId(null);
+    if (!result.ok) {
+      showToast({
+        tone: "error",
+        title: "Could not remove package",
+        description: describeApiError(result),
+      });
+      return;
+    }
+    showToast({ tone: "success", title: "Package removed" });
+    if (selected?.id === packageId) setSelected(null);
+    if (edit?.id === packageId) setEdit(null);
+    const currentRows = packages.data ?? [];
+    if (currentRows.length <= 1 && page > 1) {
+      setPage((current) => Math.max(1, current - 1));
+    } else {
+      await packages.reload();
+    }
+  }
+
+  const rows = packages.data ?? [];
+  const loadError = packages.error ?? categories.error ?? managers.error;
+  const loading = packages.loading;
+  const pagination = packages.meta?.pagination ?? null;
+  const currentPage = pagination?.page ?? page;
+  const totalPages = pagination?.totalPages ?? 0;
+  const total = pagination?.total ?? rows.length;
+
+  return (
+    <div className="space-y-8">
+      <DashboardPageHeader
+        eyebrow="Package oversight"
+        title="Packages across the platform."
+        description="Admin package oversight backed by live catalog data. You can review package details, update supported fields (including featured status), and remove packages that have no historical bookings. Manager-controlled availabilityStatus and Admin-controlled visibility are separate concepts; their values/transitions are not defined by the current API."
+      />
+
+      <section className="surface-card p-5 sm:p-6" aria-labelledby="package-filters-title">
+        <h2 id="package-filters-title" className="text-base font-bold text-ink">
+          Search and filters
+        </h2>
+        <form onSubmit={applyFilters} className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          <div>
+            <label htmlFor="admin-package-search" className="field-label">Search</label>
+            <div className="relative">
+              <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+              <input
+                id="admin-package-search"
+                type="search"
+                className="field-input pl-10"
+                value={draftSearch}
+                onChange={(e) => setDraftSearch(e.target.value)}
+                placeholder="Package name or description"
+                maxLength={160}
+              />
+            </div>
+          </div>
+          <div>
+            <label htmlFor="admin-package-category" className="field-label">Category</label>
+            <select
+              id="admin-package-category"
+              className="field-input"
+              value={draftCategoryId}
+              onChange={(e) => setDraftCategoryId(e.target.value)}
+            >
+              <option value="">All categories</option>
+              {(categories.data ?? []).map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="admin-package-manager" className="field-label">Catering manager</label>
+            <select
+              id="admin-package-manager"
+              className="field-input"
+              value={draftManagerId}
+              onChange={(e) => setDraftManagerId(e.target.value)}
+            >
+              <option value="">All managers</option>
+              {(managers.data ?? []).map((m) => (
+                <option key={m.id} value={m.id}>{displayUser(m, m.id)}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="admin-package-min-price" className="field-label">Minimum price per person</label>
+            <input
+              id="admin-package-min-price"
+              type="number"
+              min={0}
+              step="any"
+              className="field-input"
+              value={draftMinPrice}
+              onChange={(e) => setDraftMinPrice(e.target.value)}
+              placeholder="BDT"
+            />
+          </div>
+          <div>
+            <label htmlFor="admin-package-max-price" className="field-label">Maximum price per person</label>
+            <input
+              id="admin-package-max-price"
+              type="number"
+              min={0}
+              step="any"
+              className="field-input"
+              value={draftMaxPrice}
+              onChange={(e) => setDraftMaxPrice(e.target.value)}
+              placeholder="BDT"
+            />
+          </div>
+          <div className="flex min-h-[2.75rem] flex-wrap items-end gap-3 sm:col-span-2 lg:col-span-3 xl:col-span-5">
+            <button type="submit" className="btn-primary w-fit">Apply</button>
+            <button
+              type="button"
+              className="btn-secondary w-fit"
+              onClick={resetFilters}
+              disabled={
+                !filters.search &&
+                !filters.categoryId &&
+                !filters.managerId &&
+                !filters.minPrice &&
+                !filters.maxPrice &&
+                !draftSearch &&
+                !draftCategoryId &&
+                !draftManagerId &&
+                !draftMinPrice &&
+                !draftMaxPrice
+              }
+            >
+              Reset
+            </button>
+          </div>
+        </form>
+        {validationMessage ? (
+          <p className="field-error mt-3" role="alert">
+            {validationMessage}
+          </p>
+        ) : null}
+        <p className="field-hint mt-3">
+          Filters use the existing Admin packages API (search, category, manager, and price range).
+          Visibility filters are PENDING and are not shown.
+        </p>
+      </section>
+
+      {edit && (
+        <section className="surface-card p-5 sm:p-6" aria-labelledby="admin-package-edit-title">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 id="admin-package-edit-title" className="text-base font-bold text-ink">
+                Update package
+              </h2>
+              <p className="mt-1 text-sm text-ink-muted">
+                Editing <span className="font-semibold text-ink">{edit.name}</span> ({edit.id}). Only supported API fields are changed.
+              </p>
+            </div>
+            <button type="button" className="btn-secondary w-fit" onClick={closeEdit}>Cancel</button>
+          </div>
+          <form onSubmit={handleUpdate} className="mt-5 grid gap-4 sm:grid-cols-2">
+            <FormField id="edit-package-name" label="Package name">
+              <input id="edit-package-name" className="field-input" maxLength={200} required value={editName} onChange={(e) => setEditName(e.target.value)} />
+            </FormField>
+            <FormField id="edit-package-category" label="Category">
+              <select id="edit-package-category" className="field-input" required value={editCategoryId} onChange={(e) => setEditCategoryId(e.target.value)}>
+                <option value="" disabled>Select a category</option>
+                {(categories.data ?? []).map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
+            </FormField>
+            <div className="sm:col-span-2">
+              <FormField id="edit-package-short" label="Short description">
+                <input id="edit-package-short" className="field-input" maxLength={500} required value={editShort} onChange={(e) => setEditShort(e.target.value)} />
+              </FormField>
+            </div>
+            <div className="sm:col-span-2">
+              <FormField id="edit-package-description" label="Description">
+                <textarea id="edit-package-description" className="field-input min-h-[7rem]" maxLength={5000} required value={editDescription} onChange={(e) => setEditDescription(e.target.value)} />
+              </FormField>
+            </div>
+            <FormField id="edit-package-price" label="Price per person (BDT)" hint="Decimal value; existing booking snapshots remain unchanged.">
+              <input id="edit-package-price" className="field-input" inputMode="decimal" required value={editPrice} onChange={(e) => setEditPrice(e.target.value)} />
+            </FormField>
+            <FormField id="edit-package-min-guests" label="Minimum guest count">
+              <input id="edit-package-min-guests" className="field-input" type="number" min={1} max={100000} required value={editMinGuests} onChange={(e) => setEditMinGuests(e.target.value)} />
+            </FormField>
+            <div className="sm:col-span-2">
+              <FormField
+                id="edit-package-additional"
+                label="Additional information"
+                hint="Optional. Existing text can be replaced, but cannot be cleared to blank."
+                error={additionalError ?? undefined}
+              >
+                <textarea
+                  id="edit-package-additional"
+                  className="field-input min-h-[5rem]"
+                  maxLength={5000}
+                  value={editAdditional}
+                  aria-invalid={additionalError ? true : undefined}
+                  aria-describedby={additionalError ? "edit-package-additional-error" : undefined}
+                  onChange={(e) => {
+                    setEditAdditional(e.target.value);
+                    setAdditionalError(null);
+                  }}
+                />
+              </FormField>
+            </div>
+            <div className="sm:col-span-2">
+              <label className="flex items-start gap-3 text-sm text-ink">
+                <input
+                  type="checkbox"
+                  className="mt-1 h-4 w-4"
+                  checked={editFeatured}
+                  onChange={(e) => setEditFeatured(e.target.checked)}
+                />
+                <span>
+                  <span className="font-semibold">Featured</span>
+                  <span className="block text-ink-muted">Controls the package&apos;s featured marker (supported by the Admin API). This is not the pending Manager availabilityStatus/Admin visibility field.</span>
+                </span>
+              </label>
+            </div>
+            <div className="flex flex-wrap gap-3 sm:col-span-2">
+              <button type="submit" className="btn-primary w-fit" disabled={busyId === edit.id}>
+                {busyId === edit.id ? "Saving..." : "Save changes"}
+              </button>
+              <button type="button" className="btn-secondary w-fit" onClick={closeEdit}>Cancel</button>
+            </div>
+          </form>
+          <p className="field-hint mt-4">
+            Images and menu items are shown in package details and are not edited here to avoid accidental data loss; the API supports them but this screen limits edits to common moderation fields.
+          </p>
+        </section>
+      )}
+
+      {selected && !edit && (
+        <section className="surface-card p-5 sm:p-6" aria-labelledby="admin-package-details-title">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 id="admin-package-details-title" className="text-base font-bold text-ink">
+                Package details
+              </h2>
+              <p className="mt-1 text-sm text-ink-muted">{selected.name} ({selected.id})</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn-secondary w-fit" onClick={() => openEdit(selected)}>Edit</button>
+              <button type="button" className="btn-secondary w-fit" onClick={() => setSelected(null)}>Close</button>
+            </div>
+          </div>
+          <dl className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">Manager</dt>
+              <dd className="mt-1 text-sm text-ink">{displayUser(managerById.get(selected.managerId), selected.managerId)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">Category</dt>
+              <dd className="mt-1 text-sm text-ink">{categoryById.get(selected.categoryId)?.name ?? selected.categoryId}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">Price / minimum guests</dt>
+              <dd className="mt-1 text-sm text-ink">{displayMoney(selected.pricePerPerson)} / {selected.minimumGuestCount} guests</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">Featured</dt>
+              <dd className="mt-1"><StatusBadge label={selected.isFeatured ? "Featured" : "Not featured"} tone={selected.isFeatured ? "success" : "neutral"} /></dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">Created / updated</dt>
+              <dd className="mt-1 text-sm text-ink">{selected.createdAt.slice(0, 10)} / {selected.updatedAt.slice(0, 10)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">Images / menu items</dt>
+              <dd className="mt-1 text-sm text-ink">{selected.images.length} images, {selected.menuItems.length} menu items</dd>
+            </div>
+          </dl>
+          <div className="mt-5 space-y-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">Short description</p>
+              <p className="mt-1 text-sm leading-7 text-ink">{selected.shortDescription}</p>
+            </div>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">Description</p>
+              <p className="mt-1 whitespace-pre-wrap text-sm leading-7 text-ink">{selected.description}</p>
+            </div>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">Additional information</p>
+              <p className="mt-1 whitespace-pre-wrap text-sm leading-7 text-ink">{selected.additionalInformation || "—"}</p>
+            </div>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">Menu items</p>
+              {selected.menuItems.length === 0 ? (
+                <p className="mt-1 text-sm text-ink-muted">No menu items.</p>
+              ) : (
+                <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {selected.menuItems.map((item) => (
+                    <li key={item.menuItemId} className="rounded-lg border border-line bg-[#faf4eb] px-3 py-2 text-sm">
+                      <p className="font-medium text-ink">{item.name}</p>
+                      <p className="text-xs text-ink-muted">{item.foodCategory}{item.description ? ` — ${item.description}` : ""}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section aria-labelledby="admin-packages-title" className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h2 id="admin-packages-title" className="font-serif text-2xl text-ink">
+            Packages ({total})
+          </h2>
+          <button type="button" className="btn-secondary w-fit" onClick={() => void packages.reload()}>
+            Refresh
+          </button>
+        </div>
+
+        {loading ? (
+          <DashboardLoading label="Loading packages..." />
+        ) : loadError ? (
+          <DashboardError
+            message={loadError}
+            onRetry={() => {
+              void packages.reload();
+              void categories.reload();
+              void managers.reload();
+            }}
+          />
+        ) : (
+          <DataTable
+            caption="Platform packages (live API data)"
+            getRowKey={(pkg) => pkg.id}
+            rows={rows}
+            empty="No packages match the current filters."
+            columns={[
+              {
+                key: "package",
+                header: "Package",
+                render: (pkg) => (
+                  <div>
+                    <p className="font-semibold">{pkg.name}</p>
+                    <p className="text-xs text-ink-muted">
+                      {(categoryById.get(pkg.categoryId)?.name ?? "Unknown category")} · {pkg.id}
+                    </p>
+                  </div>
+                ),
+              },
+              {
+                key: "manager",
+                header: "Catering manager",
+                render: (pkg) => displayUser(managerById.get(pkg.managerId), pkg.managerId),
+              },
+              { key: "price", header: "Price per person", render: (pkg) => displayMoney(pkg.pricePerPerson) },
+              { key: "minGuests", header: "Min. guests", render: (pkg) => pkg.minimumGuestCount },
+              {
+                key: "featured",
+                header: "Featured",
+                render: (pkg) => <StatusBadge label={pkg.isFeatured ? "Featured" : "No"} tone={pkg.isFeatured ? "success" : "neutral"} />,
+              },
+              {
+                key: "updated",
+                header: "Updated",
+                render: (pkg) => pkg.updatedAt.slice(0, 10),
+              },
+              {
+                key: "actions",
+                header: "Actions",
+                render: (pkg) => (
+                  <div className="flex flex-wrap items-start gap-2">
+                    <button
+                      type="button"
+                      className="btn-secondary min-h-[2.25rem] px-3 py-1 text-xs"
+                      onClick={() => { setEdit(null); setSelected(pkg); }}
+                    >
+                      View
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary min-h-[2.25rem] px-3 py-1 text-xs"
+                      onClick={() => openEdit(pkg)}
+                    >
+                      Edit
+                    </button>
+                    <ConfirmationDialog
+                      triggerLabel="Remove"
+                      title={`Remove package ${pkg.name}?`}
+                      description="This removes the package only when no historical bookings reference it. If bookings exist, the backend will block deletion to preserve history."
+                      confirmLabel="Confirm removal"
+                      busy={busyId === pkg.id}
+                      onConfirm={() => handleDelete(pkg.id)}
+                    />
+                  </div>
+                ),
+              },
+            ]}
+          />
+        )}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-ink-muted" aria-live="polite">
+            {loading
+              ? "Loading packages..."
+              : `Showing ${rows.length} of ${total} ${total === 1 ? "package" : "packages"}.`}
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-sm font-medium text-ink-muted">
+              {totalPages > 0 ? `Page ${currentPage} of ${totalPages}` : "Page 1 of 1"}
+            </span>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              disabled={loading || currentPage <= 1}
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setPage((current) => current + 1)}
+              disabled={loading || currentPage >= totalPages}
+            >
+              Next
+            </button>
+          </div>
+        </div>
+        <p className="field-hint">
+          Admin package creation is not exposed by the current API. Removal is blocked when historical bookings reference a package. Availability/visibility state controls are not shown because their API fields/values are pending.
+        </p>
+      </section>
+    </div>
+  );
+}
