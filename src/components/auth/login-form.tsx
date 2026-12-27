@@ -6,6 +6,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { GoogleAuthButton } from "@/components/auth/google-auth-button";
 import { EyeIcon, EyeOffIcon, InfoIcon, SpinnerIcon } from "@/components/ui/icons";
 import { FormField } from "@/components/ui/form-field";
+import { useToast } from "@/components/ui/toast-provider";
 import { authClient, getDashboardHrefForRole } from "@/lib/auth-client";
 
 type LoginErrors = {
@@ -24,6 +25,7 @@ function getSafeNextPath(): string | null {
 
 export function LoginForm() {
   const router = useRouter();
+  const { showToast } = useToast();
   const { user, role, isPending, isProfileLoading, refreshProfile } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -33,13 +35,15 @@ export function LoginForm() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!isPending && !isProfileLoading && user) {
-      router.replace(getDashboardHrefForRole(role));
+    if (!isPending && !isProfileLoading && user && role) {
+      router.replace(getSafeNextPath() ?? getDashboardHrefForRole(role));
     }
   }, [isPending, isProfileLoading, user, role, router]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting) return;
+
     const nextErrors: LoginErrors = {};
 
     if (!email.trim()) {
@@ -71,8 +75,20 @@ export function LoginForm() {
       }
 
       const profile = await refreshProfile();
+      if (!profile) {
+        setFormError(
+          "Login succeeded, but your account profile could not be loaded. Please try again.",
+        );
+        return;
+      }
+
+      showToast({
+        tone: "success",
+        title: "Logged in",
+        description: "Welcome back to CaterPro.",
+      });
       const destination =
-        getSafeNextPath() ?? getDashboardHrefForRole(profile?.role ?? null);
+        getSafeNextPath() ?? getDashboardHrefForRole(profile.role);
       router.replace(destination);
       router.refresh();
     } catch {

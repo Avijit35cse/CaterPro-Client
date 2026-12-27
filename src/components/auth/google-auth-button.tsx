@@ -10,7 +10,12 @@ type GoogleAuthButtonProps = {
 
 function getGoogleCallbackUrl(): string {
   // The active browser origin is the configured client origin in every environment.
-  return new URL("/login", window.location.origin).toString();
+  const callbackUrl = new URL("/login", window.location.origin);
+  const next = new URLSearchParams(window.location.search).get("next");
+  if (next?.startsWith("/") && !next.startsWith("//")) {
+    callbackUrl.searchParams.set("next", next);
+  }
+  return callbackUrl.toString();
 }
 
 export function GoogleAuthButton({ disabled = false }: GoogleAuthButtonProps) {

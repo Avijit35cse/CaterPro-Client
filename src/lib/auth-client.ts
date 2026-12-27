@@ -2,11 +2,13 @@ import { jwtClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 
 /**
- * Public origin of the Express API. Better Auth appends its configured
- * `/api/auth` base path, so this value must be the API origin only.
+ * Public browser-facing origin. In production this is the Client origin;
+ * Next.js rewrites `/api/*` from this origin to the Express Server so
+ * Better Auth cookies remain first-party.
  */
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
+export const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000"
+).replace(/\/+$/, "");
 
 export const authClient = createAuthClient({
   baseURL: API_BASE_URL,

@@ -6,6 +6,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { GoogleAuthButton } from "@/components/auth/google-auth-button";
 import { EyeIcon, EyeOffIcon, InfoIcon, SpinnerIcon } from "@/components/ui/icons";
 import { FormField } from "@/components/ui/form-field";
+import { useToast } from "@/components/ui/toast-provider";
 import { authClient, getDashboardHrefForRole } from "@/lib/auth-client";
 
 type RegisterErrors = {
@@ -19,8 +20,16 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 128;
 
+function getSafeNextPath(): string | null {
+  if (typeof window === "undefined") return null;
+  const next = new URLSearchParams(window.location.search).get("next");
+  if (!next || !next.startsWith("/") || next.startsWith("//")) return null;
+  return next;
+}
+
 export function RegisterForm() {
   const router = useRouter();
+  const { showToast } = useToast();
   const { user, role, isPending, isProfileLoading, refreshProfile } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -32,8 +41,8 @@ export function RegisterForm() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!isPending && !isProfileLoading && user) {
-      router.replace(getDashboardHrefForRole(role));
+    if (!isPending && !isProfileLoading && user && role) {
+      router.replace(getSafeNextPath() ?? getDashboardHrefForRole(role));
     }
   }, [isPending, isProfileLoading, user, role, router]);
 
@@ -46,6 +55,8 @@ export function RegisterForm() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting) return;
+
     const nextErrors: RegisterErrors = {};
 
     if (!name.trim()) {
@@ -94,7 +105,19 @@ export function RegisterForm() {
       }
 
       const profile = await refreshProfile();
-      router.replace(getDashboardHrefForRole(profile?.role ?? "Customer"));
+      if (!profile) {
+        setFormError(
+          "Your account was created, but your session could not be confirmed. Please log in.",
+        );
+        return;
+      }
+
+      showToast({
+        tone: "success",
+        title: "Account created",
+        description: "Your CaterPro account is ready.",
+      });
+      router.replace(getSafeNextPath() ?? getDashboardHrefForRole(profile.role));
       router.refresh();
     } catch {
       setFormError(
