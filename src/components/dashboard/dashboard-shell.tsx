@@ -144,7 +144,9 @@ export function DashboardShell({ role, children }: DashboardShellProps) {
             <DashboardBreadcrumbs
               items={getDashboardBreadcrumbs(config, pathname)}
             />
-            {children}
+            <div key={pathname} className="dashboard-route-enter">
+              {children}
+            </div>
           </div>
         </main>
       </div>

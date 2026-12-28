@@ -110,15 +110,15 @@ export function PackageFilters({
 
   return (
     <section
-      className="min-w-0 rounded-[1.25rem] border border-forest/10 bg-[#fffdf8] p-5 shadow-[0_12px_35px_rgba(23,61,50,0.05)] sm:p-7"
+      className="anika-reveal min-w-0 rounded-[0.875rem] border border-[#DBD4C2] bg-white p-5 shadow-[0_18px_45px_rgba(68,46,19,0.08)] sm:p-7"
       aria-labelledby="package-filters-title"
     >
       <div className="flex min-w-0 items-center justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-terracotta">
+          <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#DE6F6F]">
             Refine the collection
           </p>
-          <h2 id="package-filters-title" className="mt-2 font-serif text-2xl font-medium text-forest">
+          <h2 id="package-filters-title" className="mt-2 font-serif text-2xl font-normal uppercase tracking-[0.02em] text-[#442E13]">
             Search and filters
           </h2>
         </div>
@@ -262,7 +262,7 @@ export function PackageFilters({
           </p>
           {isPending ? (
             <span className="mt-2 inline-flex items-center gap-2 text-xs text-ink-muted" role="status">
-              <SpinnerIcon className="h-3.5 w-3.5 animate-spin" />
+              <SpinnerIcon className="h-3.5 w-3.5 animate-spin text-[#F3AE58]" />
               Updating results
             </span>
           ) : null}

@@ -503,9 +503,9 @@ export default function AdminPackagesClientPage() {
               ) : (
                 <ul className="mt-2 grid gap-2 sm:grid-cols-2">
                   {selected.menuItems.map((item) => (
-                    <li key={item.menuItemId} className="rounded-lg border border-line bg-[#faf4eb] px-3 py-2 text-sm">
+                    <li key={item.menuItemId} className="rounded-lg border border-line bg-[#F8F1E5] px-3 py-2 text-sm">
                       <p className="font-medium text-ink">{item.name}</p>
-                      <p className="text-xs text-ink-muted">{item.foodCategory}{item.description ? ` — ${item.description}` : ""}</p>
+                      <p className="text-xs text-ink-muted">{item.foodCategory}{item.description ? ` - ${item.description}` : ""}</p>
                     </li>
                   ))}
                 </ul>

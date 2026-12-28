@@ -41,7 +41,7 @@ export function ManagerAccessRequestButton({ onRequest }: ManagerAccessRequestBu
       />
       {message && (
         <p
-          className="flex items-start gap-2 rounded-lg border border-[#CFE1D6] bg-[#ECF5F0] px-3 py-2 text-sm font-medium text-[#1E5A41]"
+          className="flex items-start gap-2 rounded-lg border border-[#F3AE58] bg-[#FCE9D2] px-3 py-2 text-sm font-medium text-[#442E13]"
           role="status"
         >
           <CheckIcon className="mt-0.5 h-4 w-4 shrink-0" />

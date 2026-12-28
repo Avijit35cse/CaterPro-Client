@@ -30,9 +30,9 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 const TOAST_LIFETIME_MS = 6000;
 
 const TONE_STYLES: Record<ToastTone, string> = {
-  success: "border-[#b8d5c4] bg-[#eef7f1] text-[#184735]",
-  error: "border-[#e4c3be] bg-[#fdf1ef] text-[#8f362c]",
-  info: "border-[#dfd5c6] bg-[#faf6ef] text-[#1f2a24]",
+  success: "border-[#F3AE58] bg-[#FCE9D2] text-[#442E13]",
+  error: "border-[#DE6F6F] bg-[#FBE7E7] text-[#DE6F6F]",
+  info: "border-[#DBD4C2] bg-[#F2EADA] text-[#442E13]",
 };
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -76,7 +76,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={toast.id}
             role={toast.tone === "error" ? "alert" : "status"}
-            className={`pointer-events-auto flex items-start gap-3 rounded-xl border px-4 py-3 shadow-lg ${TONE_STYLES[toast.tone]}`}
+            className={`pointer-events-auto flex items-start gap-3 rounded-[0.875rem] border px-4 py-3 shadow-[0_18px_45px_rgba(68,46,19,0.16)] ${TONE_STYLES[toast.tone]}`}
           >
             <InfoIcon className="mt-0.5 h-5 w-5 shrink-0" />
             <div className="min-w-0 flex-1">

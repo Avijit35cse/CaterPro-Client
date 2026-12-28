@@ -11,8 +11,8 @@ export function PackageCard({ pkg }: PackageCardProps) {
   const categoryLabel = pkg.category || "Category not listed";
 
   return (
-    <article className="surface-card flex h-full flex-col overflow-hidden">
-      <div className="relative aspect-[4/3] bg-[#e7ddd0]">
+    <article className="anika-card surface-card group flex h-full flex-col overflow-hidden hover:border-[#F3AE58]">
+      <div className="relative aspect-[4/3] overflow-hidden bg-[#F2EADA]">
         {pkg.image ? (
           <Image
             src={pkg.image}
@@ -20,44 +20,44 @@ export function PackageCard({ pkg }: PackageCardProps) {
             fill
             unoptimized
             sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
-            className="object-cover"
+            className="anika-card-image object-cover"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-sm text-ink-muted">
+          <div className="flex h-full w-full items-center justify-center text-sm text-[#675A4A]">
             No package image
           </div>
         )}
-        <div className="absolute left-4 top-4 rounded-full bg-paper/94 px-3 py-1.5 text-xs font-semibold text-ink shadow-sm">
+        <div className="absolute left-4 top-4 rounded-full border border-[#F2EADA]/50 bg-[#F3AE58] px-3 py-1.5 text-[0.64rem] font-bold uppercase tracking-[0.12em] text-[#442E13] shadow-sm">
           {categoryLabel}
         </div>
       </div>
       <div className="flex flex-1 flex-col p-6">
-        <h3 className="font-serif text-[1.7rem] leading-tight tracking-[-0.01em] text-ink">
+        <h3 className="font-serif text-[1.65rem] font-normal uppercase leading-tight tracking-[0.02em] text-[#442E13]">
           {pkg.name}
         </h3>
-        <p className="mt-3 text-sm leading-7 text-ink-muted">{pkg.shortDescription}</p>
+        <p className="mt-3 text-sm leading-7 text-[#675A4A]">{pkg.shortDescription}</p>
 
-        <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-line pt-5 text-sm">
+        <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-[#DBD4C2] pt-5 text-sm">
           <div>
-            <dt className="text-ink-muted">Price per person</dt>
-            <dd className="mt-1 font-semibold text-ink">
+            <dt className="text-[0.64rem] font-bold uppercase tracking-[0.14em] text-[#675A4A]">Price per person</dt>
+            <dd className="mt-1.5 font-serif text-xl font-normal text-[#442E13]">
               {formatCatalogPrice(pkg.pricePerPerson)}
             </dd>
           </div>
           <div>
-            <dt className="text-ink-muted">Minimum guests</dt>
-            <dd className="mt-1 font-semibold text-ink">{pkg.minimumGuestCount} guests</dd>
+            <dt className="text-[0.64rem] font-bold uppercase tracking-[0.14em] text-[#675A4A]">Minimum guests</dt>
+            <dd className="mt-1.5 font-semibold text-[#442E13]">{pkg.minimumGuestCount} guests</dd>
           </div>
         </dl>
 
-        <div className="mt-6">
+        <div className="mt-auto pt-6">
           <Link
             href={`/packages/${pkg.id}`}
             className="btn-secondary w-full"
             aria-label={`View details for ${pkg.name}`}
           >
             View package details
-            <ArrowRightIcon className="h-4 w-4" />
+            <ArrowRightIcon className="anika-link-arrow h-4 w-4" />
           </Link>
         </div>
       </div>

@@ -142,13 +142,13 @@ export function ProfileMenu({
             type="button"
             disabled={signingOut}
             onClick={() => void handleSignOut()}
-            className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-ink transition-colors hover:bg-accent-soft hover:text-[#8d3d31] disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-ink transition-colors hover:bg-accent-soft hover:text-[#DE6F6F] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {signingOut && <SpinnerIcon className="h-4 w-4 animate-spin" />}
             {signingOut ? "Logging out…" : "Log out"}
           </button>
           {signOutError && (
-            <p role="alert" className="px-3 py-2 text-xs text-[#a33f34]">
+            <p role="alert" className="px-3 py-2 text-xs text-[#DE6F6F]">
               {signOutError}
             </p>
           )}

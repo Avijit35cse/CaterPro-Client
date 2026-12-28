@@ -233,6 +233,8 @@ export type PackageDto = {
     readonly foodCategory: string;
     readonly description?: string;
     readonly imageUrl?: string;
+    /** Informational item price in BDT; never part of the package price. */
+    readonly price?: string;
   }[];
   readonly additionalInformation?: string;
   readonly isFeatured?: boolean;

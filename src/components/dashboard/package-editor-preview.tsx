@@ -165,7 +165,7 @@ export function PackageEditorPreview({ mode, initial }: PackageEditorPreviewProp
         </div>
 
         <div className="grid gap-4 border-t border-line pt-5 sm:grid-cols-2">
-          <div className="rounded-xl border border-line bg-[#faf4eb] p-4">
+          <div className="rounded-xl border border-line bg-[#F8F1E5] p-4">
             <p className="text-xs font-bold uppercase tracking-[0.08em] text-ink-muted">
               Manager-controlled availabilityStatus
             </p>
@@ -174,7 +174,7 @@ export function PackageEditorPreview({ mode, initial }: PackageEditorPreviewProp
               Allowed values, transitions, and listing effects remain PENDING.
             </p>
           </div>
-          <div className="rounded-xl border border-line bg-[#faf4eb] p-4">
+          <div className="rounded-xl border border-line bg-[#F8F1E5] p-4">
             <p className="text-xs font-bold uppercase tracking-[0.08em] text-ink-muted">
               Admin-controlled visibility
             </p>
@@ -203,21 +203,21 @@ export function PackageEditorPreview({ mode, initial }: PackageEditorPreviewProp
         </div>
 
         {menuItems.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-line bg-[#faf4eb] p-6 text-center text-sm text-ink-muted">
+          <div className="rounded-xl border border-dashed border-line bg-[#F8F1E5] p-6 text-center text-sm text-ink-muted">
             No menu items in this local draft. Use &quot;Add demo menu item&quot; to preview the row
             editor.
           </div>
         ) : (
           <ul className="space-y-4">
             {menuItems.map((item, index) => (
-              <li key={item.id} className="rounded-xl border border-line bg-[#faf4eb] p-4 sm:p-5">
+              <li key={item.id} className="rounded-xl border border-line bg-[#F8F1E5] p-4 sm:p-5">
                 <div className="mb-4 flex items-center justify-between gap-3">
                   <p className="text-xs font-bold uppercase tracking-[0.08em] text-ink-muted">
                     Menu item {index + 1}
                   </p>
                   <button
                     type="button"
-                    className="text-xs font-semibold text-[#963c31] hover:underline"
+                    className="text-xs font-semibold text-[#DE6F6F] hover:underline"
                     onClick={() => removeMenuItem(item.id)}
                   >
                     Remove row (local draft)

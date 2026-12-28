@@ -155,7 +155,7 @@ export default function CustomerReviewsPage() {
 
                 {formError && (
                   <div className="status-note flex gap-3" role="alert">
-                    <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#a33f34]" />
+                    <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#DE6F6F]" />
                     <p>{formError}</p>
                   </div>
                 )}

@@ -33,7 +33,7 @@ export function AdminRoleControl({
 
   if (disabled) {
     return (
-      <p className="inline-flex rounded-lg border border-[#E2E6DF] bg-[#FAFBF8] px-2.5 py-1.5 text-xs leading-5 text-[#66716A]">
+      <p className="inline-flex rounded-lg border border-[#DBD4C2] bg-[#F2EADA] px-2.5 py-1.5 text-xs leading-5 text-[#675A4A]">
         {disabledLabel}
       </p>
     );
@@ -59,7 +59,7 @@ export function AdminRoleControl({
       </select>
 
       {nextRole === currentRole ? (
-        <p className="text-xs text-[#66716A]">Choose a different role to continue.</p>
+        <p className="text-xs text-[#675A4A]">Choose a different role to continue.</p>
       ) : (
         <ConfirmationDialog
           triggerLabel="Change role"

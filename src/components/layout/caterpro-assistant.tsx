@@ -172,12 +172,12 @@ export function CaterProAssistant() {
       {open && (
         <section
           aria-label="CaterPro Assistant chat"
-          className="flex h-[min(39rem,calc(100dvh-7rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-2xl"
+          className="flex h-[min(39rem,calc(100dvh-7rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-[0.875rem] border border-[#DBD4C2] bg-white shadow-[0_28px_70px_rgba(68,46,19,0.26)]"
         >
-          <header className="flex items-center justify-between gap-3 bg-brand px-4 py-4 text-white">
+          <header className="flex items-center justify-between gap-3 bg-[#442E13] px-4 py-4 text-[#F2EADA]">
             <div>
-              <h2 className="font-semibold">CaterPro Assistant</h2>
-              <p className="text-xs text-white/75">
+              <h2 className="font-serif text-lg font-normal uppercase tracking-[0.03em]">CaterPro Assistant</h2>
+              <p className="text-xs text-[#F2EADA]/70">
                 Your catering package guide
               </p>
             </div>
@@ -359,7 +359,7 @@ export function CaterProAssistant() {
             <button
               type="submit"
               disabled={loading || !draft.trim()}
-              className="min-h-10 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
+              className="min-h-10 rounded-full bg-[#F3AE58] px-4 py-2 text-xs font-bold uppercase tracking-[0.04em] text-[#442E13] transition-colors hover:bg-[#442E13] hover:text-[#F2EADA] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Send
             </button>
@@ -376,7 +376,7 @@ export function CaterProAssistant() {
         onClick={() => setOpen((current) => !current)}
         aria-expanded={open}
         aria-label={open ? "Close CaterPro Assistant" : "Chat with CaterPro Assistant"}
-        className="inline-flex min-h-14 items-center gap-2 rounded-full bg-brand px-5 py-3 font-semibold text-white shadow-lg transition-transform hover:-translate-y-0.5 hover:bg-brand-dark"
+        className="inline-flex min-h-14 items-center gap-2 rounded-full border border-[#F2EADA]/35 bg-[#F3AE58] px-5 py-3 font-bold uppercase tracking-[0.04em] text-[#442E13] shadow-[0_16px_36px_rgba(68,46,19,0.28)] transition-all hover:-translate-y-0.5 hover:bg-[#442E13] hover:text-[#F2EADA]"
       >
         <span aria-hidden="true" className="text-xl">✦</span>
         <span>{open ? "Close chat" : "Ask CaterPro"}</span>

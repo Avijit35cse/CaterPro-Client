@@ -84,7 +84,7 @@ export const DEMO_BOOKINGS: DemoBooking[] = [
     eventProgress: "Not Applicable",
     paymentOutcome: "No payment required (demo)",
     createdAt: "2026-12-10",
-    menuHighlights: ["Welcome starters", "Main course selection", "Dessert table"],
+    menuHighlights: ["Kacchi Biryani", "Chicken Roast", "Shahi Tukra"],
   },
   {
     id: "demo-book-002",
@@ -105,7 +105,7 @@ export const DEMO_BOOKINGS: DemoBooking[] = [
     eventProgress: "Not Started",
     paymentOutcome: "No payment required (demo)",
     createdAt: "2026-12-08",
-    menuHighlights: ["Light starters", "Buffet lunch", "Tea and snacks"],
+    menuHighlights: ["Polao", "Chicken Roast", "Firni"],
   },
   {
     id: "demo-book-003",
@@ -126,7 +126,7 @@ export const DEMO_BOOKINGS: DemoBooking[] = [
     eventProgress: "In Progress",
     paymentOutcome: "No payment required (demo)",
     createdAt: "2026-12-05",
-    menuHighlights: ["Shared appetizers", "Classic mains", "Sweet finish"],
+    menuHighlights: ["Kacchi Biryani", "Beef Bhuna", "Jorda"],
   },
   {
     id: "demo-book-004",
@@ -147,7 +147,7 @@ export const DEMO_BOOKINGS: DemoBooking[] = [
     eventProgress: "Completed",
     paymentOutcome: "Awaiting payment (demo)",
     createdAt: "2026-11-29",
-    menuHighlights: ["Welcome snacks", "Main meal set", "Refreshing drinks"],
+    menuHighlights: ["Polao", "Chicken Jhal Fry", "Borhani"],
   },
   {
     id: "demo-book-005",
@@ -168,7 +168,7 @@ export const DEMO_BOOKINGS: DemoBooking[] = [
     eventProgress: "Completed",
     paymentOutcome: "Paid (verified demo)",
     createdAt: "2026-11-12",
-    menuHighlights: ["Welcome starters", "Main course selection", "Dessert table"],
+    menuHighlights: ["Kacchi Biryani", "Chicken Roast", "Shahi Tukra"],
   },
   {
     id: "demo-book-006",
@@ -189,7 +189,7 @@ export const DEMO_BOOKINGS: DemoBooking[] = [
     eventProgress: "Not Applicable",
     paymentOutcome: "No payment required (demo)",
     createdAt: "2026-11-20",
-    menuHighlights: ["Light starters", "Packed or buffet lunch options", "Dessert portion"],
+    menuHighlights: ["Polao", "Chicken Roast", "Jorda"],
   },
   {
     id: "demo-book-007",
@@ -210,7 +210,7 @@ export const DEMO_BOOKINGS: DemoBooking[] = [
     eventProgress: "Not Applicable",
     paymentOutcome: "No payment required (demo)",
     createdAt: "2026-11-18",
-    menuHighlights: ["Shared appetizers", "Classic mains", "Sweet finish"],
+    menuHighlights: ["Kacchi Biryani", "Beef Bhuna", "Jorda"],
   },
 ];
 
@@ -378,7 +378,7 @@ export const DEMO_MANAGER_PACKAGES: DemoManagerPackage[] = [
     managerLabel: "Demo Catering Partner A",
     pricePerPerson: 850,
     minimumGuestCount: 100,
-    menuHighlights: ["Welcome starters", "Main course selection", "Dessert table", "Beverage station"],
+    menuHighlights: ["Kacchi Biryani", "Chicken Roast", "Shahi Tukra", "Borhani"],
     additionalInfo: ["Buffet setup placeholder", "Service staff planning placeholder"],
     linkedBookingCount: 2,
   },
@@ -390,7 +390,7 @@ export const DEMO_MANAGER_PACKAGES: DemoManagerPackage[] = [
     managerLabel: "Demo Catering Partner A",
     pricePerPerson: 480,
     minimumGuestCount: 25,
-    menuHighlights: ["Light starters", "Packed or buffet lunch options", "Tea and snacks", "Dessert portion"],
+    menuHighlights: ["Polao", "Chicken Roast", "Firni", "Borhani"],
     additionalInfo: ["Delivery timing placeholder", "Setup support placeholder"],
     linkedBookingCount: 2,
   },
@@ -402,7 +402,7 @@ export const DEMO_MANAGER_PACKAGES: DemoManagerPackage[] = [
     managerLabel: "Demo Catering Partner B",
     pricePerPerson: 620,
     minimumGuestCount: 40,
-    menuHighlights: ["Shared appetizers", "Classic mains", "Rice and bread selection", "Sweet finish"],
+    menuHighlights: ["Kacchi Biryani", "Beef Bhuna", "Borhani", "Firni"],
     additionalInfo: ["Table setup placeholder", "Serving flow placeholder"],
     linkedBookingCount: 2,
   },
@@ -414,7 +414,7 @@ export const DEMO_MANAGER_PACKAGES: DemoManagerPackage[] = [
     managerLabel: "Demo Catering Partner A",
     pricePerPerson: 390,
     minimumGuestCount: 50,
-    menuHighlights: ["Welcome snacks", "Main meal set", "Refreshing drinks"],
+    menuHighlights: ["Polao", "Chicken Jhal Fry", "Borhani"],
     additionalInfo: ["Community venue setup placeholder", "Tea corner planning placeholder"],
     linkedBookingCount: 1,
   },

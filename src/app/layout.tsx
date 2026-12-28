@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Playfair_Display } from "next/font/google";
+import { Inter, Koh_Santepheap, Playfair_Display, Roboto_Flex } from "next/font/google";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { ToastProvider } from "@/components/ui/toast-provider";
 import "./globals.css";
@@ -16,6 +16,19 @@ const playfair = Playfair_Display({
   variable: "--font-playfair",
 });
 
+const kohSantepheap = Koh_Santepheap({
+  subsets: ["latin"],
+  weight: ["300", "400", "700"],
+  display: "swap",
+  variable: "--font-koh-santepheap",
+});
+
+const robotoFlex = Roboto_Flex({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-roboto-flex",
+});
+
 export const metadata: Metadata = {
   title: {
     default: "CaterPro | Catering Marketplace",
@@ -29,7 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en">
       <body
-        className={`${inter.variable} ${playfair.variable} min-h-screen bg-paper text-ink antialiased`}
+        className={`${inter.variable} ${playfair.variable} ${kohSantepheap.variable} ${robotoFlex.variable} min-h-screen bg-paper text-ink antialiased`}
       >
         <a href="#main-content" className="skip-link">
           Skip to content

@@ -98,12 +98,12 @@ export function SiteHeader() {
   const dashboardHref = getDashboardHrefForRole(role);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-forest/10 bg-ivory/95 backdrop-blur-md supports-[backdrop-filter]:bg-ivory/88">
+    <header className="sticky top-0 z-50 border-b border-[#DBD4C2]/20 bg-[#442E13]/95 text-[#F2EADA] shadow-[0_12px_35px_rgba(68,46,19,0.22)] backdrop-blur-xl">
       <div className="container-shell">
         <div className="flex min-h-[4.75rem] items-center justify-between gap-4 sm:min-h-[5.25rem]">
-          <BrandMark />
+          <BrandMark inverse priority />
 
-          <nav className="hidden items-center gap-7 lg:flex" aria-label="Primary">
+          <nav className="hidden items-center gap-8 lg:flex" aria-label="Primary">
             {PUBLIC_NAV_ITEMS.map((item) => {
               const active = isActive(item.href);
               return (
@@ -111,10 +111,10 @@ export function SiteHeader() {
                   key={item.label}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`border-b py-3 text-[0.82rem] font-medium tracking-[0.02em] transition-colors hover:border-terracotta hover:text-forest ${
+                  className={`border-b py-3 text-[0.76rem] font-semibold uppercase tracking-[0.14em] transition-colors hover:border-[#F3AE58] hover:text-[#F3AE58] ${
                     active
-                      ? "border-terracotta text-forest"
-                      : "border-transparent text-ink-muted"
+                      ? "border-[#F3AE58] text-[#F3AE58]"
+                      : "border-transparent text-[#F2EADA]/75"
                   }`}
                 >
                   {item.label}
@@ -126,10 +126,10 @@ export function SiteHeader() {
           <div className="hidden items-center gap-3 lg:flex">
             {isPending ? (
               <span
-                className="inline-flex items-center gap-2 text-sm text-ink-muted"
+                className="inline-flex items-center gap-2 text-sm text-[#F2EADA]/70"
                 role="status"
               >
-                <SpinnerIcon className="h-4 w-4 animate-spin text-brand" />
+                <SpinnerIcon className="h-4 w-4 animate-spin text-[#F3AE58]" />
                 Checking session
               </span>
             ) : user ? (
@@ -144,8 +144,8 @@ export function SiteHeader() {
                 <Link
                   href="/login"
                   aria-current={isActive("/login") ? "page" : undefined}
-                  className={`px-3 py-2 text-sm font-semibold transition-colors hover:text-forest ${
-                    isActive("/login") ? "text-forest" : "text-ink-muted"
+                  className={`px-3 py-2 text-sm font-semibold transition-colors hover:text-[#F3AE58] ${
+                    isActive("/login") ? "text-[#F3AE58]" : "text-[#F2EADA]/80"
                   }`}
                 >
                   Log in
@@ -163,7 +163,7 @@ export function SiteHeader() {
           <button
             ref={buttonRef}
             type="button"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-forest/20 bg-transparent text-forest transition-colors hover:border-forest hover:bg-forest hover:text-ivory lg:hidden"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#F2EADA]/25 bg-white/5 text-[#F2EADA] transition-colors hover:border-[#F3AE58] hover:bg-[#F3AE58] hover:text-[#442E13] lg:hidden"
             aria-expanded={open}
             aria-controls={panelId}
             aria-label={open ? "Close menu" : "Open menu"}
@@ -184,7 +184,7 @@ export function SiteHeader() {
       <div
         id={panelId}
         ref={panelRef}
-        className={`max-h-[calc(100dvh-4.75rem)] overflow-y-auto border-t border-forest/10 bg-ivory shadow-xl lg:hidden ${open ? "block" : "hidden"}`}
+        className={`max-h-[calc(100dvh-4.75rem)] overflow-y-auto border-t border-[#DBD4C2]/20 bg-[#442E13] text-[#F2EADA] shadow-2xl lg:hidden ${open ? "block" : "hidden"}`}
       >
         <nav className="container-shell py-5" aria-label="Mobile primary">
           <div className="flex flex-col gap-1">
@@ -195,10 +195,10 @@ export function SiteHeader() {
                   key={item.label}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex min-h-12 items-center justify-between gap-4 rounded-xl px-4 py-3 text-base font-medium transition-colors ${
+                  className={`flex min-h-12 items-center justify-between gap-4 rounded-xl px-4 py-3 text-sm font-semibold uppercase tracking-[0.08em] transition-colors ${
                     active
-                      ? "bg-forest text-ivory"
-                      : "text-ink hover:bg-white/70 hover:text-forest"
+                      ? "bg-[#F3AE58] text-[#442E13]"
+                      : "text-[#F2EADA]/80 hover:bg-white/10 hover:text-[#F3AE58]"
                   }`}
                   onClick={() => closeMenu(false)}
                 >
@@ -209,14 +209,14 @@ export function SiteHeader() {
             })}
           </div>
           {isPending ? (
-            <p className="mt-5 flex items-center gap-2 border-t border-line pt-5 text-sm text-ink-muted" role="status">
-              <SpinnerIcon className="h-4 w-4 animate-spin text-brand" />
+            <p className="mt-5 flex items-center gap-2 border-t border-[#DBD4C2]/20 pt-5 text-sm text-[#F2EADA]/70" role="status">
+              <SpinnerIcon className="h-4 w-4 animate-spin text-[#F3AE58]" />
               Checking session
             </p>
           ) : user ? (
-            <div className="mt-5 grid min-w-0 gap-3 border-t border-line pt-5">
-              <p className="min-w-0 break-words text-sm text-ink-muted">
-                Signed in as <span className="font-semibold text-forest">{user.name}</span>
+            <div className="mt-5 grid min-w-0 gap-3 border-t border-[#DBD4C2]/20 pt-5">
+              <p className="min-w-0 break-words text-sm text-[#F2EADA]/70">
+                Signed in as <span className="font-semibold text-[#F3AE58]">{user.name}</span>
               </p>
               <Link
                 href={dashboardHref}
@@ -229,22 +229,22 @@ export function SiteHeader() {
                 type="button"
                 disabled={signingOut}
                 onClick={() => void handleMobileSignOut()}
-                className="btn-secondary w-full"
+                className="btn-secondary w-full border-[#F2EADA]/30 text-[#F2EADA] hover:border-[#F3AE58] hover:bg-[#F3AE58] hover:text-[#442E13]"
               >
                 {signingOut && <SpinnerIcon className="h-4 w-4 animate-spin" />}
                 {signingOut ? "Logging out…" : "Log out"}
               </button>
               {signOutError && (
-                <p role="alert" className="text-xs text-[#a33f34]">
+                <p role="alert" className="text-xs text-[#DE6F6F]">
                   {signOutError}
                 </p>
               )}
             </div>
           ) : (
-            <div className="mt-5 grid gap-3 border-t border-line pt-5 min-[420px]:grid-cols-2">
+            <div className="mt-5 grid gap-3 border-t border-[#DBD4C2]/20 pt-5 min-[420px]:grid-cols-2">
               <Link
                 href="/login"
-                className="btn-secondary w-full"
+                className="btn-secondary w-full border-[#F2EADA]/30 text-[#F2EADA] hover:border-[#F3AE58] hover:bg-[#F3AE58] hover:text-[#442E13]"
                 onClick={() => closeMenu(false)}
               >
                 Log in

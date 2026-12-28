@@ -100,8 +100,8 @@ async function PackagesResults({
         <div>
           <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h2 className="font-serif text-2xl text-ink">Catering packages</h2>
-              <p className="mt-1 text-sm text-ink-muted">
+              <h2 className="font-serif text-2xl font-normal uppercase tracking-[0.02em] text-[#442E13]">Catering packages</h2>
+              <p className="mt-1 text-sm text-[#675A4A]">
                 Showing {packagesResult.data.length} of {meta?.total ?? packagesResult.data.length}{" "}
                 {meta?.total === 1 ? "package" : "packages"}.
               </p>
@@ -109,9 +109,11 @@ async function PackagesResults({
             <p className="text-xs text-ink-muted">Prices shown are per person in BDT.</p>
           </div>
 
-          <div className="grid min-w-0 gap-7 md:grid-cols-2 xl:grid-cols-3">
+          <div className="anika-stagger grid min-w-0 gap-7 md:grid-cols-2 xl:grid-cols-3">
             {packagesResult.data.map((pkg) => (
-              <PublicPackageCard key={pkg.id} pkg={pkg} />
+              <div key={pkg.id} className="anika-reveal">
+                <PublicPackageCard pkg={pkg} />
+              </div>
             ))}
           </div>
         </div>

@@ -115,7 +115,7 @@ export function ConfirmationDialog({
 
       {open && (
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-[#102E26]/55 p-4 backdrop-blur-sm sm:p-6"
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-[#2d1d0b]/70 p-4 backdrop-blur-sm sm:p-6"
           onClick={(event) => {
             if (event.target === event.currentTarget) close(true);
           }}
@@ -127,17 +127,17 @@ export function ConfirmationDialog({
             aria-labelledby={titleId}
             aria-describedby={descriptionId}
             aria-busy={busy}
-            className="surface-card max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto border-[#E2E6DF] p-6 shadow-2xl sm:p-7"
+            className="surface-card max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto border-[#DBD4C2] p-6 shadow-2xl sm:p-7"
           >
-            <h2 id={titleId} className="text-xl font-semibold tracking-[-0.02em] text-[#252923]">
+            <h2 id={titleId} className="font-serif text-2xl font-normal uppercase tracking-[0.02em] text-[#442E13]">
               {title}
             </h2>
-            <p id={descriptionId} className="mt-3 text-sm leading-7 text-[#66716A]">
+            <p id={descriptionId} className="mt-3 text-sm leading-7 text-[#675A4A]">
               {description}
             </p>
             {previewNote && (
               <div
-                className="mt-4 rounded-lg border border-[#E2E6DF] bg-[#FAFBF8] p-3 text-xs leading-5 text-[#66716A]"
+                className="mt-4 rounded-lg border border-[#DBD4C2] bg-[#F2EADA] p-3 text-xs leading-5 text-[#675A4A]"
                 role="note"
               >
                 {previewNote}
