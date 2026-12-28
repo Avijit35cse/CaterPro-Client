@@ -23,6 +23,7 @@ type DraftMenuItem = {
   foodCategory: string;
   description: string;
   imageUrl: string;
+  price: string;
 };
 
 type PackageEditorProps = {
@@ -30,6 +31,30 @@ type PackageEditorProps = {
   readonly packageId?: string;
   readonly initial?: PackageDto;
 };
+
+function normalizeHttpUrl(value: string): string | null {
+  const trimmed = value.trim();
+  if (
+    trimmed === "" ||
+    /[\u0000-\u001F\u007F]/.test(trimmed) ||
+    !/^https?:\/\//i.test(trimmed)
+  ) {
+    return null;
+  }
+
+  try {
+    const url = new URL(trimmed);
+    if (
+      (url.protocol !== "http:" && url.protocol !== "https:") ||
+      url.hostname.length === 0
+    ) {
+      return null;
+    }
+    return url.href;
+  } catch {
+    return null;
+  }
+}
 
 function toDraftItems(pkg?: PackageDto): DraftMenuItem[] {
   if (!pkg) return [];
@@ -40,6 +65,7 @@ function toDraftItems(pkg?: PackageDto): DraftMenuItem[] {
     foodCategory: item.foodCategory,
     description: item.description ?? "",
     imageUrl: item.imageUrl ?? "",
+    price: item.price ?? "",
   }));
 }
 
@@ -85,11 +111,16 @@ export function PackageEditor({ mode, packageId, initial }: PackageEditorProps) 
         foodCategory: "",
         description: "",
         imageUrl: "",
+        price: "",
       },
     ]);
   }
 
-  function updateMenuItem(key: string, field: "name" | "foodCategory" | "description" | "imageUrl", value: string) {
+  function updateMenuItem(
+    key: string,
+    field: "name" | "foodCategory" | "description" | "imageUrl" | "price",
+    value: string,
+  ) {
     setMenuItems((items) =>
       items.map((item) => (item.key === key ? { ...item, [field]: value } : item)),
     );
@@ -103,7 +134,7 @@ export function PackageEditor({ mode, packageId, initial }: PackageEditorProps) 
     event.preventDefault();
     setFormError(null);
 
-    const images = imagesText
+    const imageUrls = imagesText
       .split("\n")
       .map((line) => line.trim())
       .filter(Boolean);
@@ -112,12 +143,16 @@ export function PackageEditor({ mode, packageId, initial }: PackageEditorProps) 
     const trimmedDescription = description.trim();
     const trimmedPrice = pricePerPerson.trim();
     const trimmedMinGuests = minimumGuestCount.trim();
+    const trimmedAdditionalInformation = additionalInformation.trim();
+    const clearedExistingAdditionalInformation =
+      mode === "edit" && Boolean(initial?.additionalInformation) && !trimmedAdditionalInformation;
     const menuPayload = menuItems.map((item) => ({
       ...(item.menuItemId ? { menuItemId: item.menuItemId } : {}),
       name: item.name.trim(),
       foodCategory: item.foodCategory.trim(),
-      ...(item.description.trim() ? { description: item.description.trim() } : {}),
+      description: item.description.trim(),
       ...(item.imageUrl.trim() ? { imageUrl: item.imageUrl.trim() } : {}),
+      price: item.price.trim(),
     }));
 
     if (
@@ -125,7 +160,7 @@ export function PackageEditor({ mode, packageId, initial }: PackageEditorProps) 
       !trimmedShortDescription ||
       !trimmedDescription ||
       !categoryId ||
-      images.length === 0 ||
+      imageUrls.length === 0 ||
       !trimmedPrice ||
       !trimmedMinGuests ||
       menuPayload.length === 0
@@ -133,6 +168,15 @@ export function PackageEditor({ mode, packageId, initial }: PackageEditorProps) 
       setFormError("Complete all required fields and add at least one image and menu item.");
       return;
     }
+    const normalizedImageUrls = imageUrls.map(normalizeHttpUrl);
+    const invalidImageIndex = normalizedImageUrls.findIndex((url) => url === null);
+    if (invalidImageIndex >= 0) {
+      setFormError(
+        `Package image URL ${invalidImageIndex + 1} must be a valid HTTP or HTTPS URL.`,
+      );
+      return;
+    }
+    const images = normalizedImageUrls as string[];
     if (!/^\d{1,12}(?:\.\d{1,4})?$/.test(trimmedPrice) || Number(trimmedPrice) <= 0) {
       setFormError("Price per person must be a positive decimal with at most 4 decimal places.");
       return;
@@ -151,17 +195,37 @@ export function PackageEditor({ mode, packageId, initial }: PackageEditorProps) 
       return;
     }
     const invalidMenuIndex = menuPayload.findIndex(
-      (item) => !item.name || !item.foodCategory,
+      (item) => !item.name || !item.description || !item.foodCategory,
     );
     if (invalidMenuIndex >= 0) {
       setFormError(
-        `Menu item ${invalidMenuIndex + 1} requires a name and food category.`,
+        `Menu item ${invalidMenuIndex + 1} requires a name, description, and food category.`,
       );
       return;
     }
-    if (mode === "edit" && initial?.additionalInformation && !additionalInformation.trim()) {
+    const invalidMenuImageIndex = menuPayload.findIndex(
+      (item) => item.imageUrl !== undefined && normalizeHttpUrl(item.imageUrl) === null,
+    );
+    if (invalidMenuImageIndex >= 0) {
       setFormError(
-        "Additional information cannot be cleared: enter replacement text or keep the current value.",
+        `Menu item ${invalidMenuImageIndex + 1} image URL must be a valid HTTP or HTTPS URL.`,
+      );
+      return;
+    }
+    const normalizedMenuPayload = menuPayload.map((item) => ({
+      ...item,
+      ...(item.imageUrl !== undefined
+        ? { imageUrl: normalizeHttpUrl(item.imageUrl) ?? item.imageUrl }
+        : {}),
+    }));
+    const invalidMenuPriceIndex = menuPayload.findIndex(
+      (item) =>
+        item.price !== "" &&
+        (!/^\d{1,12}(?:\.\d{1,4})?$/.test(item.price) || Number(item.price) <= 0),
+    );
+    if (invalidMenuPriceIndex >= 0) {
+      setFormError(
+        `Menu item ${invalidMenuPriceIndex + 1} price must be a positive decimal with at most 4 decimal places, or left blank.`,
       );
       return;
     }
@@ -174,10 +238,12 @@ export function PackageEditor({ mode, packageId, initial }: PackageEditorProps) 
       images,
       pricePerPerson: trimmedPrice,
       minimumGuestCount: minimumGuestCountValue,
-      menuItems: menuPayload,
-      ...(additionalInformation.trim()
-        ? { additionalInformation: additionalInformation.trim() }
-        : {}),
+      menuItems: normalizedMenuPayload,
+      ...(trimmedAdditionalInformation
+        ? { additionalInformation: trimmedAdditionalInformation }
+        : clearedExistingAdditionalInformation
+          ? { additionalInformation: "" }
+          : {}),
     };
 
     setSaving(true);
@@ -317,7 +383,7 @@ export function PackageEditor({ mode, packageId, initial }: PackageEditorProps) 
             <FormField
               id="pkg-additional"
               label="Additional information (optional)"
-              hint="Existing text can be replaced, but cannot be cleared to blank."
+              hint="Optional. Leave blank to remove existing additional information."
             >
               <textarea
                 id="pkg-additional"
@@ -340,6 +406,7 @@ export function PackageEditor({ mode, packageId, initial }: PackageEditorProps) 
             </h2>
             <p className="mt-1 text-sm text-ink-muted">
               Menu items are stored inside the package document; there is no separate menu API.
+              Item prices are informational only and never change the fixed package price per person.
             </p>
           </div>
           <button
@@ -364,7 +431,7 @@ export function PackageEditor({ mode, packageId, initial }: PackageEditorProps) 
                   </span>
                   <button
                     type="button"
-                    className="text-xs font-semibold text-[#a33f34] hover:underline"
+                    className="text-xs font-semibold text-[#DE6F6F] hover:underline"
                     disabled={saving}
                     onClick={() => removeMenuItem(item.key)}
                   >
@@ -390,7 +457,7 @@ export function PackageEditor({ mode, packageId, initial }: PackageEditorProps) 
                       onChange={(e) => updateMenuItem(item.key, "foodCategory", e.target.value)}
                     />
                   </FormField>
-                  <FormField id={`menu-description-${item.key}`} label="Description (optional)">
+                  <FormField id={`menu-description-${item.key}`} label="Description">
                     <input
                       id={`menu-description-${item.key}`}
                       className="field-input"
@@ -409,6 +476,23 @@ export function PackageEditor({ mode, packageId, initial }: PackageEditorProps) 
                       onChange={(e) => updateMenuItem(item.key, "imageUrl", e.target.value)}
                     />
                   </FormField>
+                  <FormField
+                    id={`menu-price-${item.key}`}
+                    label="Item price (BDT, informational)"
+                    hint="Optional. This does not affect the fixed package price per person."
+                  >
+                    <input
+                      id={`menu-price-${item.key}`}
+                      type="number"
+                      min={0}
+                      step="any"
+                      className="field-input"
+                      placeholder="e.g. 250"
+                      value={item.price}
+                      disabled={saving}
+                      onChange={(e) => updateMenuItem(item.key, "price", e.target.value)}
+                    />
+                  </FormField>
                 </div>
               </li>
             ))}
@@ -423,7 +507,7 @@ export function PackageEditor({ mode, packageId, initial }: PackageEditorProps) 
         </button>
         {formError && (
           <div className="status-note flex gap-3" role="alert">
-            <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#a33f34]" />
+            <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#DE6F6F]" />
             <p>{formError}</p>
           </div>
         )}
