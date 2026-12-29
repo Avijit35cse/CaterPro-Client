@@ -1,15 +1,23 @@
 "use client";
 
 import Link from "next/link";
+import { useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-header";
 import { DashboardError, DashboardLoading } from "@/components/dashboard/dashboard-states";
 import { DataTable } from "@/components/dashboard/data-table";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { StatusBadge } from "@/components/dashboard/status-badge";
-import { ArrowRightIcon } from "@/components/ui/icons";
-import { getAdminBookingById } from "@/lib/admin-client";
-import type { AdminBookingDetailDto } from "@/lib/domain-types";
+import { FormField } from "@/components/ui/form-field";
+import { ArrowRightIcon, SpinnerIcon } from "@/components/ui/icons";
+import { useToast } from "@/components/ui/toast-provider";
+import {
+  addAdminBookingIssueNote,
+  getAdminBookingById,
+  getAdminBookingIssues,
+} from "@/lib/admin-client";
+import { describeApiError } from "@/lib/api-client";
+import type { AdminBookingDetailDto, BookingIssueDto } from "@/lib/domain-types";
 import { formatBdt } from "@/lib/format";
 import { useApiResource } from "@/lib/use-api-resource";
 
@@ -50,7 +58,7 @@ export default function AdminBookingDetailClientPage({
       <DashboardPageHeader
         eyebrow="Booking oversight"
         title="Booking details."
-        description="Read-only Admin view of booking, customer, manager, package, event, pricing, status history, and payment-attempt information."
+        description="Admin view of booking, customer, manager, package, event, pricing, status history, payment-attempt, and reported-issue information. Booking and payment records remain read-only; internal issue notes do not change them."
         actions={
           <Link href="/dashboard/admin/bookings" className="btn-secondary w-fit">
             <ArrowRightIcon className="h-4 w-4 rotate-180" />
@@ -74,7 +82,10 @@ export default function AdminBookingDetailClientPage({
           }
         />
       ) : (
-        <BookingDetails booking={booking.data} />
+        <>
+          <BookingDetails booking={booking.data} />
+          <BookingIssuesSection bookingId={booking.data.id} />
+        </>
       )}
     </div>
   );
@@ -309,12 +320,175 @@ function BookingDetails({
           ]}
         />
         <p className="field-hint">
-          Reported booking issues, fraud review, moderation, refund, cancellation-exception, and
-          dispute actions have no approved workflow or fields. No such mutation controls are
-          exposed; this view is read-only.
+          Reported booking issues are listed below. Admins may inspect this booking and record
+          internal handling notes; no booking-status, payment, refund, cancellation-exception,
+          or account penalty control is provided here.
         </p>
       </section>
     </>
+  );
+}
+
+function BookingIssuesSection({ bookingId }: { readonly bookingId: string }) {
+  const issues = useApiResource<BookingIssueDto[]>(
+    () => getAdminBookingIssues({ bookingId, limit: 100 }),
+    [bookingId],
+  );
+  const issueList = issues.data ?? [];
+
+  return (
+    <section className="surface-card p-5 sm:p-6" aria-labelledby="admin-booking-issues-title">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="admin-booking-issues-title" className="text-base font-semibold text-[#442E13]">
+            Reported booking issues
+          </h2>
+          <p className="mt-1 max-w-2xl text-xs leading-5 text-[#675A4A]">
+            Customer reports linked to this booking. Internal handling notes are visible only to
+            Admins and never modify booking, event, payment, refund, or account records.
+          </p>
+        </div>
+        {!issues.loading && !issues.error ? (
+          <span className="rounded-full border border-line bg-white px-3 py-1 text-xs font-semibold text-ink-muted">
+            {issueList.length} {issueList.length === 1 ? "report" : "reports"}
+          </span>
+        ) : null}
+      </div>
+
+      <div className="mt-5">
+        {issues.loading ? (
+          <DashboardLoading label="Loading reported issues..." />
+        ) : issues.error ? (
+          <DashboardError message={issues.error} onRetry={() => void issues.reload()} />
+        ) : issueList.length === 0 ? (
+          <EmptyState
+            title="No reported issues"
+            description="No Customer issue reports have been submitted for this booking."
+          />
+        ) : (
+          <ul className="space-y-4">
+            {issueList.map((issue) => (
+              <BookingIssueCard
+                key={issue.id}
+                issue={issue}
+                onUpdated={() => issues.reload()}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function BookingIssueCard({
+  issue,
+  onUpdated,
+}: {
+  readonly issue: BookingIssueDto;
+  readonly onUpdated: () => Promise<void>;
+}) {
+  const { showToast } = useToast();
+  const [note, setNote] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  async function handleAddNote(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmed = note.trim();
+    if (!trimmed) {
+      showToast({
+        tone: "error",
+        title: "Note is empty",
+        description: "Enter an internal handling note before saving.",
+      });
+      return;
+    }
+
+    setSubmitting(true);
+    const result = await addAdminBookingIssueNote(issue.id, trimmed);
+    setSubmitting(false);
+    if (!result.ok) {
+      showToast({
+        tone: "error",
+        title: "Could not add internal note",
+        description: describeApiError(result),
+      });
+      return;
+    }
+
+    showToast({
+      tone: "success",
+      title: "Internal note added",
+      description: "The note was appended without changing booking or payment state.",
+    });
+    setNote("");
+    await onUpdated();
+  }
+
+  return (
+    <li className="rounded-xl border border-line bg-[#F8F1E5] p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#675A4A]">
+          Reported {formatTimestamp(issue.createdAt)}
+        </p>
+        <p className="break-all font-mono text-[0.68rem] text-[#675A4A]">Issue {issue.id}</p>
+      </div>
+      <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-[#442E13]">
+        {issue.description}
+      </p>
+
+      <div className="mt-4 border-t border-line pt-4">
+        <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-[#675A4A]">
+          Internal Admin notes ({issue.adminNotes.length})
+        </h3>
+        {issue.adminNotes.length === 0 ? (
+          <p className="mt-2 text-sm text-[#675A4A]">No internal handling notes recorded.</p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {issue.adminNotes.map((entry, index) => (
+              <li
+                key={`${entry.recordedAt}-${index}`}
+                className="rounded-lg border border-line bg-white px-3 py-2"
+              >
+                <p className="whitespace-pre-wrap break-words text-sm text-[#442E13]">
+                  {entry.note}
+                </p>
+                <p className="mt-1 font-mono text-[0.68rem] text-[#675A4A]">
+                  Admin {entry.recordedBy} - {formatTimestamp(entry.recordedAt)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <form className="mt-4 space-y-3" noValidate onSubmit={handleAddNote}>
+        <FormField
+          id={`issue-note-${issue.id}`}
+          label="Add internal handling note"
+          hint="Visible only to Admins. This does not change booking, payment, or account state."
+        >
+          <textarea
+            id={`issue-note-${issue.id}`}
+            rows={3}
+            maxLength={2000}
+            className="field-input"
+            value={note}
+            disabled={submitting}
+            onChange={(event) => setNote(event.target.value)}
+            placeholder="Record what was reviewed or what follow-up is needed."
+          />
+        </FormField>
+        <button
+          type="submit"
+          className="btn-primary w-fit"
+          disabled={submitting || note.trim().length === 0}
+        >
+          {submitting && <SpinnerIcon className="h-4 w-4 animate-spin" />}
+          Add internal note
+        </button>
+      </form>
+    </li>
   );
 }
 

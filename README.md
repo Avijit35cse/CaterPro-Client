@@ -65,7 +65,7 @@ Role checks are enforced in the UI by the dashboard shell and are backed by Serv
 
 - Customers submit booking requests with event details, event date, location, guest count, and special requirements.
 - Booking totals are calculated and validated Server-side; the frontend cannot supply or override the total.
-- Customers can view their own bookings and booking details, cancel only `Pending` requests, and track booking status and event progress history.
+- Customers can view their own bookings and booking details, cancel only `Pending` requests, track booking status and event progress history, and report a booking issue from their own booking detail page with a free-text description. Reporting does not change booking or payment state.
 - Catering Managers can accept or reject `Pending` booking requests for their own packages and advance confirmed events through the allowed progress sequence. Managers cannot change per-booking prices or mark payments as Paid.
 - Full payment becomes available to the Customer only after the booking is `Confirmed` and Event Progress is `Completed`.
 - Completed bookings can receive one Customer review.
@@ -74,7 +74,7 @@ Role checks are enforced in the UI by the dashboard shell and are backed by Serv
 
 - **Customer dashboard:** summary metrics, recent bookings, explore packages, bookings, booking details, payment attempts/history, reviews, notifications, and profile (name, contact number, address, profile image URL).
 - **Catering Manager dashboard:** summary metrics, own packages (CRUD with embedded menu items), bookings, events, payments overview/detail, and personal/business profile. Package deletion is blocked by the Server when historical bookings exist.
-- **Admin dashboard:** platform metrics, manager booking totals, charts, popular packages, customers and customer details, managers and manager details, user role management, manager-access request decisions, manager activation toggles, category CRUD with optional ImgBB image upload, package oversight, booking search/filter/pagination and details, and read-only transaction monitoring with filters and details.
+- **Admin dashboard:** platform metrics, manager booking totals, charts, popular packages, customers and customer details, managers and manager details, user role management, manager-access request decisions, manager activation toggles, category CRUD with optional ImgBB image upload, package oversight, booking search/filter/pagination and details, reported booking-issue review with append-only internal handling notes, and read-only transaction monitoring with filters and details.
 
 ### Payment features (frontend)
 
@@ -118,7 +118,7 @@ Role checks are enforced in the UI by the dashboard shell and are backed by Serv
 
 These areas are intentionally not implemented because the project business rules mark the underlying decisions as pending. Do not assume they are available:
 
-- **Reported booking issues and fraud/inappropriate-booking handling** (report fields, categories, statuses, permissions, and resolution workflow).
+- **Issue resolution actions beyond internal review notes** (categories, statuses, scoring, automated detection/action, booking cancellation/rejection exceptions, account penalties, and escalation/SLA rules). Customers may report a free-text issue for their own booking, and Admins may list reports and append internal handling notes without changing booking or payment records.
 - **Refund workflows** (eligibility, initiation, approval, processing, and authority). Automatic refunds are not implemented.
 - **Payment attempt expiry and late/second captured payment reconciliation workflows**, including any Admin manual-review case UI. These require approved rules and are not exposed in the Client.
 - **Quotation/negotiation workflows** (the confirmed model uses fixed-price packages with no quotation, negotiation, advance, or partial payment workflow).

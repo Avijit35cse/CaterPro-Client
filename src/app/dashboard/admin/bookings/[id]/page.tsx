@@ -3,7 +3,7 @@ import ClientPage from "./client-page";
 
 export const metadata: Metadata = {
   title: "Admin Booking Details",
-  description: "Read-only Admin booking details, event information, and payment attempts.",
+  description: "Admin booking details, event information, payment attempts, reported issues, and internal handling notes.",
 };
 
 export default function AdminBookingDetailsPage({

@@ -112,6 +112,41 @@ export type AdminBookingDetailDto = BookingDto & {
   readonly paymentAttempts: readonly PaymentAttemptDto[];
 };
 
+export type BookingIssueAdminNoteDto = {
+  readonly note: string;
+  readonly recordedBy: string;
+  readonly recordedAt: string;
+};
+
+export type BookingIssueBookingSummaryDto = {
+  readonly id: string;
+  readonly bookingReference: string;
+  readonly customerName?: string;
+  readonly packageName: string;
+  readonly eventDate: string;
+  readonly bookingStatus: BookingStatus;
+  readonly eventProgress: EventProgress;
+  readonly bookingPaymentOutcome: BookingPaymentOutcome;
+};
+
+export type BookingIssueDto = {
+  readonly id: string;
+  readonly bookingId: string;
+  readonly customerId: string;
+  readonly description: string;
+  readonly adminNotes: readonly BookingIssueAdminNoteDto[];
+  readonly booking?: BookingIssueBookingSummaryDto;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+};
+
+export type BookingIssueCreatedDto = {
+  readonly id: string;
+  readonly bookingId: string;
+  readonly description: string;
+  readonly createdAt: string;
+};
+
 export type NotificationDto = {
   readonly id: string;
   readonly customerId: string;

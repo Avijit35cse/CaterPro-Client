@@ -5,6 +5,8 @@ import type {
   AdminDashboardDto,
   AdminManagerDetailDto,
   BookingDto,
+  BookingIssueAdminNoteDto,
+  BookingIssueDto,
   CategoryDto,
   ManagerAccessRequestDto,
   PackageDto,
@@ -43,6 +45,12 @@ export type AdminUserFilters = {
   readonly limit?: number;
 };
 
+export type AdminBookingIssueFilters = {
+  readonly bookingId?: string;
+  readonly page?: number;
+  readonly limit?: number;
+};
+
 export function getAdminDashboard(): Promise<ApiResult<AdminDashboardDto>> {
   return getApi<AdminDashboardDto>("/api/v1/admin/dashboard");
 }
@@ -60,6 +68,28 @@ export function getAdminBookingById(
 ): Promise<ApiResult<AdminBookingDetailDto>> {
   return getApi<AdminBookingDetailDto>(
     `/api/v1/bookings/${encodeURIComponent(bookingId)}`,
+  );
+}
+
+export function getAdminBookingIssues(
+  filters?: AdminBookingIssueFilters,
+): Promise<ApiResult<BookingIssueDto[]>> {
+  return getApi<BookingIssueDto[]>("/api/v1/admin/booking-issues", {
+    query: filters as Record<string, string | number | undefined>,
+  });
+}
+
+export function addAdminBookingIssueNote(
+  issueId: string,
+  note: string,
+): Promise<ApiResult<{
+  readonly issueId: string;
+  readonly note: BookingIssueAdminNoteDto;
+  readonly updatedAt: string;
+}>> {
+  return postApi(
+    `/api/v1/admin/booking-issues/${encodeURIComponent(issueId)}/notes`,
+    { note },
   );
 }
 

@@ -2,6 +2,7 @@ import { getApi, patchApi, postApi, type ApiResult } from "@/lib/api-client";
 import type {
   BookingCreatedDto,
   BookingDto,
+  BookingIssueCreatedDto,
   CustomerDashboardDto,
   NotificationDto,
   PaymentAttemptDto,
@@ -69,6 +70,16 @@ export function cancelBooking(
   return postApi<{ bookingId: string; bookingStatus: string; eventProgress: string }>(
     `/api/v1/bookings/${encodeURIComponent(bookingId)}/cancellation`,
     {},
+  );
+}
+
+export function reportBookingIssue(
+  bookingId: string,
+  input: { readonly description: string },
+): Promise<ApiResult<BookingIssueCreatedDto>> {
+  return postApi<BookingIssueCreatedDto>(
+    `/api/v1/bookings/${encodeURIComponent(bookingId)}/issues`,
+    input,
   );
 }
 

@@ -10,15 +10,22 @@ import { StatusBadge } from "@/components/dashboard/status-badge";
 import { SearchIcon } from "@/components/ui/icons";
 import {
   getAdminBookings,
+  getAdminBookingIssues,
   getAdminManagers,
   getAdminPaymentAttempts,
 } from "@/lib/admin-client";
 import type { AdminBookingFilters, AdminPaymentAttemptFilters } from "@/lib/admin-client";
-import type { BookingDto, PaymentAttemptDto, UserSummaryDto } from "@/lib/domain-types";
+import type {
+  BookingDto,
+  BookingIssueDto,
+  PaymentAttemptDto,
+  UserSummaryDto,
+} from "@/lib/domain-types";
 import { formatBdt } from "@/lib/format";
 import { useApiResource } from "@/lib/use-api-resource";
 
 const PAGE_SIZE = 20;
+const ISSUE_PAGE_SIZE = 20;
 const BOOKING_STATUSES = ["Pending", "Confirmed", "Rejected", "Cancelled"];
 const EVENT_PROGRESS = ["Not Applicable", "Not Started", "Preparation", "In Progress", "Completed"];
 const PAYMENT_OUTCOMES = ["Awaiting Payment", "Paid"];
@@ -46,6 +53,7 @@ export default function AdminBookingsClientPage() {
   const isAdmin = role === "Admin";
   const [filters, setFilters] = useState<AdminBookingFilters>({});
   const [page, setPage] = useState(1);
+  const [issuePage, setIssuePage] = useState(1);
   const [validationMessage, setValidationMessage] = useState<string | null>(null);
   const [draft, setDraft] = useState<{
     customerName: string;
@@ -70,6 +78,11 @@ export default function AdminBookingsClientPage() {
   const bookings = useApiResource<BookingDto[]>(
     () => getAdminBookings({ ...filters, page, limit: PAGE_SIZE }),
     [filters, page],
+    isAdmin,
+  );
+  const issues = useApiResource<BookingIssueDto[]>(
+    () => getAdminBookingIssues({ page: issuePage, limit: ISSUE_PAGE_SIZE }),
+    [issuePage],
     isAdmin,
   );
   const awaiting = useApiResource<BookingDto[]>(
@@ -110,6 +123,11 @@ export default function AdminBookingsClientPage() {
   const currentPage = pagination?.page ?? page;
   const totalPages = pagination?.totalPages ?? 0;
   const total = pagination?.total ?? allBookings.length;
+  const issueRows = issues.data ?? [];
+  const issuePagination = issues.meta?.pagination ?? null;
+  const issueCurrentPage = issuePagination?.page ?? issuePage;
+  const issueTotalPages = issuePagination?.totalPages ?? 0;
+  const issueTotal = issuePagination?.total ?? issueRows.length;
 
   function managerLabel(managerId: string): string {
     const manager = managerById.get(managerId);
@@ -163,8 +181,131 @@ export default function AdminBookingsClientPage() {
       <DashboardPageHeader
         eyebrow="Platform booking oversight"
         title="Bookings and transactions."
-        description="Platform-wide read-only oversight. Booking status, event progress, individual attempt status, and booking payment outcome are kept separate; no exception status transitions are offered."
+        description="Platform-wide booking oversight. Booking status, event progress, individual attempt status, and booking payment outcome remain separate; reported issues can be reviewed without changing booking or payment records."
       />
+
+      <section aria-labelledby="admin-booking-issues-title" className="space-y-4">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 id="admin-booking-issues-title" className="font-serif text-2xl text-ink">
+              Reported booking issues
+            </h2>
+            <p className="mt-1 max-w-3xl text-sm text-ink-muted">
+              Reports submitted by Customers for their own bookings. Open a booking to inspect
+              complete booking/payment details and add internal handling notes. Reports do not
+              change booking, payment, or account states.
+            </p>
+          </div>
+          <span className="w-fit rounded-full border border-line bg-white px-3 py-1 text-xs font-semibold text-ink-muted">
+            {issues.loading ? "Loading..." : `${issueTotal} ${issueTotal === 1 ? "report" : "reports"}`}
+          </span>
+        </div>
+
+        {issues.loading ? (
+          <DashboardLoading label="Loading reported booking issues..." />
+        ) : issues.error ? (
+          <DashboardError message={issues.error} onRetry={() => void issues.reload()} />
+        ) : (
+          <DataTable
+            caption="Customer-reported booking issues"
+            getRowKey={(issue) => issue.id}
+            rows={issueRows}
+            empty="No booking issues have been reported."
+            columns={[
+              {
+                key: "submitted",
+                header: "Submitted",
+                render: (issue) => issue.createdAt.slice(0, 16).replace("T", " "),
+              },
+              {
+                key: "booking",
+                header: "Booking",
+                render: (issue) => (
+                  <div className="min-w-0">
+                    <p className="font-semibold">
+                      {issue.booking?.packageName ?? issue.bookingId}
+                    </p>
+                    <p className="text-xs text-ink-muted">
+                      {issue.booking?.bookingReference ?? "Booking reference unavailable"}
+                      {issue.booking?.customerName ? ` - ${issue.booking.customerName}` : ""}
+                    </p>
+                    {issue.booking?.eventDate ? (
+                      <p className="text-xs text-ink-muted">
+                        Event {issue.booking.eventDate.slice(0, 10)}
+                      </p>
+                    ) : null}
+                  </div>
+                ),
+              },
+              {
+                key: "issue",
+                header: "Issue description",
+                render: (issue) => (
+                  <span className="block max-w-md whitespace-pre-wrap break-words text-sm">
+                    {issue.description}
+                  </span>
+                ),
+              },
+              {
+                key: "notes",
+                header: "Internal notes",
+                render: (issue) => (
+                  <span className="whitespace-nowrap text-sm">
+                    {issue.adminNotes.length} {issue.adminNotes.length === 1 ? "note" : "notes"}
+                  </span>
+                ),
+              },
+              {
+                key: "actions",
+                header: "Actions",
+                render: (issue) => (
+                  <Link
+                    href={`/dashboard/admin/bookings/${encodeURIComponent(issue.bookingId)}`}
+                    className="btn-secondary min-h-[2.25rem] px-3 py-1 text-xs"
+                  >
+                    Open booking
+                  </Link>
+                ),
+              },
+            ]}
+          />
+        )}
+
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-ink-muted" aria-live="polite">
+            {issues.loading
+              ? "Loading reported issues..."
+              : `Showing ${issueRows.length} of ${issueTotal} ${issueTotal === 1 ? "report" : "reports"}.`}
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-sm font-medium text-ink-muted">
+              {issueTotalPages > 0
+                ? `Page ${issueCurrentPage} of ${issueTotalPages}`
+                : "Page 1 of 1"}
+            </span>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setIssuePage((current) => Math.max(1, current - 1))}
+              disabled={issues.loading || issueCurrentPage <= 1}
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setIssuePage((current) => current + 1)}
+              disabled={issues.loading || issueCurrentPage >= issueTotalPages}
+            >
+              Next
+            </button>
+          </div>
+        </div>
+        <p className="field-hint">
+          No issue categories, fraud scores, automatic detection, or automatic booking/payment
+          actions are applied. Multiple reports for the same booking are stored separately.
+        </p>
+      </section>
 
       <section className="surface-card p-5 sm:p-6" aria-labelledby="admin-filters-title">
         <h2 id="admin-filters-title" className="text-base font-bold text-ink">
@@ -401,10 +542,9 @@ export default function AdminBookingsClientPage() {
           </div>
         </div>
         <p className="field-hint">
-          No exceptional status-change control is provided. Admin handling of reported booking
-          issues and inappropriate/fraudulent activity requires approved policies; report
-          fields, categories, status values, actor permissions, and resolution rules are
-          PENDING. This page is limited to read-only visibility and filtering.
+          No exceptional booking-status or payment control is provided. Reported issues are
+          reviewed through the dedicated section above; adding an internal note never changes
+          booking, event, payment, refund, cancellation, or account state.
         </p>
       </section>
 

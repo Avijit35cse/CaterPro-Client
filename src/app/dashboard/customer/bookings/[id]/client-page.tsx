@@ -17,6 +17,7 @@ import {
   getBookingById,
   getBookingPaymentAttempts,
   initiatePayment,
+  reportBookingIssue,
   submitReview,
   verifyPaymentAttempt,
 } from "@/lib/customer-client";
@@ -42,6 +43,7 @@ function BookingDetailContent({ bookingId }: { readonly bookingId: string }) {
   const [checkout, setCheckout] = useState<PaymentInitiationDto | null>(null);
   const [rating, setRating] = useState("5");
   const [reviewText, setReviewText] = useState("");
+  const [issueDescription, setIssueDescription] = useState("");
 
   const bookingResource = useApiResource<BookingDto>(
     () => getBookingById(bookingId),
@@ -116,6 +118,39 @@ function BookingDetailContent({ bookingId }: { readonly bookingId: string }) {
       });
     }
     await Promise.all([bookingResource.reload(), attemptsResource.reload()]);
+  }
+
+  async function handleReportIssue(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const description = issueDescription.trim();
+    if (!description) {
+      showToast({
+        tone: "error",
+        title: "Describe the issue",
+        description: "Enter a description before submitting your report.",
+      });
+      return;
+    }
+
+    setPendingAction("issue");
+    const result = await reportBookingIssue(bookingId, { description });
+    setPendingAction(null);
+    if (!result.ok) {
+      showToast({
+        tone: "error",
+        title: "Issue report could not be submitted",
+        description: describeApiError(result),
+      });
+      return;
+    }
+
+    showToast({
+      tone: "success",
+      title: "Issue reported",
+      description:
+        "An Admin can now review this report. Booking and payment status were not changed.",
+    });
+    setIssueDescription("");
   }
 
   async function handleReview(event: FormEvent<HTMLFormElement>) {
@@ -542,6 +577,42 @@ function BookingDetailContent({ bookingId }: { readonly bookingId: string }) {
           </form>
         </section>
       )}
+
+      <section className="surface-card p-6 sm:p-7" aria-labelledby="booking-issue-title">
+        <h2 id="booking-issue-title" className="font-serif text-2xl text-ink">
+          Report a booking issue
+        </h2>
+        <p className="mt-2 text-sm text-ink-muted">
+          Describe a problem with this booking for Admin review. Submitting a report does not
+          cancel the booking, change its status, or alter payment records.
+        </p>
+        <form className="mt-5 max-w-2xl space-y-4" noValidate onSubmit={handleReportIssue}>
+          <FormField
+            id="booking-issue-description"
+            label="What is the issue?"
+            hint="Up to 2,000 characters. Do not include passwords or payment card details."
+          >
+            <textarea
+              id="booking-issue-description"
+              rows={5}
+              maxLength={2000}
+              className="field-input"
+              value={issueDescription}
+              disabled={pendingAction === "issue"}
+              onChange={(e) => setIssueDescription(e.target.value)}
+              placeholder="Describe what happened and what needs review."
+            />
+          </FormField>
+          <button
+            type="submit"
+            className="btn-primary w-fit"
+            disabled={pendingAction === "issue" || issueDescription.trim().length === 0}
+          >
+            {pendingAction === "issue" && <SpinnerIcon className="h-4 w-4 animate-spin" />}
+            Submit issue report
+          </button>
+        </form>
+      </section>
     </div>
   );
 }
