@@ -405,6 +405,11 @@ function BookingDetailContent({ bookingId }: { readonly bookingId: string }) {
             <li key={item.menuItemId} className="rounded-xl border border-line bg-paper/60 px-3 py-2 text-sm">
               <span className="font-semibold">{item.name}</span>
               <span className="ml-2 text-xs text-ink-muted">{item.foodCategory}</span>
+              {item.price ? (
+                <span className="ml-2 text-xs text-ink-muted">
+                  Informational item price: {formatBdt(Number(item.price) || 0)}
+                </span>
+              ) : null}
             </li>
           ))}
         </ul>

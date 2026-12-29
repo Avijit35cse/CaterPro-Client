@@ -37,6 +37,20 @@ type SessionUser = {
   readonly image?: string | null;
 };
 
+type ProfileState = {
+  readonly authUserId: string | null;
+  readonly profile: AuthProfile | null;
+  readonly loading: boolean;
+  readonly error: string | null;
+};
+
+const EMPTY_PROFILE_STATE: ProfileState = {
+  authUserId: null,
+  profile: null,
+  loading: false,
+  error: null,
+};
+
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 function getErrorMessage(error: unknown): string {
@@ -47,23 +61,32 @@ function getErrorMessage(error: unknown): string {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { data: session, isPending } = authClient.useSession();
-  const [profile, setProfile] = useState<AuthProfile | null>(null);
-  const [isProfileLoading, setIsProfileLoading] = useState(false);
-  const [profileError, setProfileError] = useState<string | null>(null);
+  const [profileState, setProfileState] = useState<ProfileState>(EMPTY_PROFILE_STATE);
+  const profileStateRef = useRef<ProfileState>(EMPTY_PROFILE_STATE);
   const requestRef = useRef(0);
 
   const sessionUser = session?.user ?? null;
   const userId = sessionUser?.id ?? null;
+  const activeAuthUserIdRef = useRef<string | null>(userId);
+
+  const applyProfileState = useCallback((next: ProfileState) => {
+    profileStateRef.current = next;
+    setProfileState(next);
+  }, []);
 
   const loadProfile = useCallback(async (): Promise<AuthProfile | null> => {
     const requestId = ++requestRef.current;
 
+    applyProfileState({
+      authUserId: activeAuthUserIdRef.current,
+      profile: null,
+      loading: true,
+      error: null,
+    });
+
     try {
       const token = await getAuthToken();
       if (requestId !== requestRef.current) return null;
-
-      setIsProfileLoading(true);
-      setProfileError(null);
 
       if (!token) {
         throw new Error("Could not obtain an authentication token.");
@@ -71,25 +94,65 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const nextProfile = await getAuthProfile(token);
       if (requestId === requestRef.current) {
-        setProfile(nextProfile);
+        const activeUserId = activeAuthUserIdRef.current;
+        if (activeUserId && nextProfile.id !== activeUserId) {
+          applyProfileState({
+            authUserId: activeUserId,
+            profile: null,
+            loading: false,
+            error: "Your account profile does not match the active session.",
+          });
+          return null;
+        }
+
+        applyProfileState({
+          authUserId: nextProfile.id,
+          profile: nextProfile,
+          loading: false,
+          error: null,
+        });
       }
       return nextProfile;
     } catch (error) {
       if (requestId === requestRef.current) {
-        setProfile(null);
-        setProfileError(getErrorMessage(error));
+        applyProfileState({
+          authUserId: activeAuthUserIdRef.current,
+          profile: null,
+          loading: false,
+          error: getErrorMessage(error),
+        });
       }
       return null;
-    } finally {
-      if (requestId === requestRef.current) {
-        setIsProfileLoading(false);
-      }
     }
-  }, []);
+  }, [applyProfileState]);
 
   useEffect(() => {
-    if (!userId) {
-      requestRef.current += 1;
+    activeAuthUserIdRef.current = userId;
+
+    if (userId) return;
+
+    const current = profileStateRef.current;
+    const shouldClear =
+      current.authUserId !== null || current.profile !== null || current.loading;
+    if (!shouldClear) return;
+
+    requestRef.current += 1;
+    applyProfileState(EMPTY_PROFILE_STATE);
+  }, [userId, applyProfileState]);
+
+  const profileStateAuthUserId = profileState.authUserId;
+  const profileStateProfileId = profileState.profile?.id ?? null;
+  const profileStateLoading = profileState.loading;
+
+  useEffect(() => {
+    if (!userId || activeAuthUserIdRef.current !== userId) return;
+
+    const current = profileStateRef.current;
+    const hasMatchingProfile =
+      current.authUserId === userId && current.profile?.id === userId;
+    const hasErrorForUser = current.authUserId === userId && current.error !== null;
+
+    if (hasMatchingProfile || hasErrorForUser || current.loading) {
       return;
     }
 
@@ -97,19 +160,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       void loadProfile();
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [userId, loadProfile]);
+  }, [
+    userId,
+    profileStateAuthUserId,
+    profileStateProfileId,
+    profileStateLoading,
+    applyProfileState,
+    loadProfile,
+  ]);
 
   const signOut = useCallback(async () => {
     const { error } = await authClient.signOut();
-    requestRef.current += 1;
-    setProfile(null);
-    setProfileError(null);
-    setIsProfileLoading(false);
 
     if (error) {
       throw new Error(error.message ?? "Unable to log out.");
     }
-  }, []);
+
+    requestRef.current += 1;
+    activeAuthUserIdRef.current = null;
+    applyProfileState(EMPTY_PROFILE_STATE);
+  }, [applyProfileState]);
 
   const value = useMemo<AuthContextValue>(() => {
     const user: SessionUser | null = sessionUser
@@ -120,21 +190,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           image: sessionUser.image ?? null,
         }
       : null;
+    const profileStateForUser =
+      user && profileState.authUserId === sessionUser?.id ? profileState : null;
+    const profileForUser =
+      user &&
+      profileState.authUserId === user.id &&
+      profileState.profile?.id === user.id
+        ? profileState.profile
+        : null;
+    const profileMatchesSession = profileForUser !== null;
 
     return {
       user,
-      // Derived from the active session so stale profile data is never
-      // exposed after sign-out or session expiry.
-      profile: user ? profile : null,
-      role: user ? (profile?.role ?? null) : null,
+      // Profile data is only exposed for the active Better Auth session user,
+      // preventing stale role state across logout or account changes.
+      profile: profileForUser,
+      role: profileForUser?.role ?? null,
       isPending,
-      isProfileLoading: user ? isProfileLoading : false,
-      profileError: user ? profileError : null,
+      isProfileLoading: user
+        ? profileStateForUser
+          ? profileStateForUser.loading ||
+            (profileStateForUser.profile !== null && !profileMatchesSession)
+          : true
+        : false,
+      profileError: user && profileStateForUser ? profileStateForUser.error : null,
       getAccessToken: getAuthToken,
       refreshProfile: loadProfile,
       signOut,
     };
-  }, [sessionUser, profile, isPending, isProfileLoading, profileError, loadProfile, signOut]);
+  }, [sessionUser, profileState, isPending, loadProfile, signOut]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

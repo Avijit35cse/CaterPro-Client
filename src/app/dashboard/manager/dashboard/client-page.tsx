@@ -68,7 +68,7 @@ export default function ManagerDashboardPage() {
         <h2 id="manager-summary-title" className="mb-4 text-base font-bold text-ink">
           Summary metrics
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <SummaryCard label="Total packages" value={data.totalPackages} hint="Your catalog" />
           <SummaryCard label="Total booking requests" value={data.totalBookingRequests} hint="Own-package bookings" />
           <SummaryCard label="Confirmed bookings" value={data.confirmedBookings} hint="Booking Status = Confirmed" />
@@ -79,9 +79,19 @@ export default function ManagerDashboardPage() {
             hint="Backend-verified successful payments only"
           />
           <SummaryCard
-            label="Awaiting payment"
+            label="Successful transactions"
+            value={data.paymentSummary.successfulTransactions}
+            hint="Backend-verified paid payment attempts"
+          />
+          <SummaryCard
+            label="Failed payment attempts"
+            value={data.paymentSummary.failedAttempts}
+            hint="Excluded from Revenue Received"
+          />
+          <SummaryCard
+            label="Completed events awaiting payment"
             value={data.completedBookingsAwaitingPayment}
-            hint={`${data.paymentSummary.failedAttempts} failed attempt(s) excluded from revenue`}
+            hint="Confirmed + Completed with no verified successful payment"
           />
         </div>
       </section>

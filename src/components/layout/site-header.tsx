@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useId, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { ArrowRightIcon, CloseIcon, MenuIcon, SpinnerIcon } from "@/components/ui/icons";
 import { PUBLIC_NAV_ITEMS } from "@/lib/site-data";
@@ -78,6 +78,35 @@ export function SiteHeader() {
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
+  function handleNavLinkClick(event: MouseEvent<HTMLAnchorElement>, href: string) {
+    const hashIndex = href.indexOf("#");
+    if (hashIndex < 0) {
+      if (open) closeMenu(false);
+      return;
+    }
+
+    const basePath = href.slice(0, hashIndex) || "/";
+    if (pathname !== basePath) {
+      if (open) closeMenu(false);
+      return;
+    }
+
+    const target = document.getElementById(href.slice(hashIndex + 1));
+    if (!target) return;
+
+    event.preventDefault();
+    if (open) closeMenu(false);
+    window.history.replaceState(null, "", href);
+    requestAnimationFrame(() => {
+      target.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
+        block: "start",
+      });
+    });
+  }
+
   async function handleMobileSignOut() {
     setSigningOut(true);
     setSignOutError(null);
@@ -110,6 +139,7 @@ export function SiteHeader() {
                 <Link
                   key={item.label}
                   href={item.href}
+                  onClick={(event) => handleNavLinkClick(event, item.href)}
                   aria-current={active ? "page" : undefined}
                   className={`border-b py-3 text-[0.76rem] font-semibold uppercase tracking-[0.14em] transition-colors hover:border-[#F3AE58] hover:text-[#F3AE58] ${
                     active
@@ -194,13 +224,13 @@ export function SiteHeader() {
                 <Link
                   key={item.label}
                   href={item.href}
+                  onClick={(event) => handleNavLinkClick(event, item.href)}
                   aria-current={active ? "page" : undefined}
                   className={`flex min-h-12 items-center justify-between gap-4 rounded-xl px-4 py-3 text-sm font-semibold uppercase tracking-[0.08em] transition-colors ${
                     active
                       ? "bg-[#F3AE58] text-[#442E13]"
                       : "text-[#F2EADA]/80 hover:bg-white/10 hover:text-[#F3AE58]"
                   }`}
-                  onClick={() => closeMenu(false)}
                 >
                   {item.label}
                   <ArrowRightIcon className="h-4 w-4 shrink-0" />

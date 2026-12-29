@@ -1,6 +1,9 @@
 import { deleteApi, getApi, patchApi, postApi, type ApiResult } from "@/lib/api-client";
 import type {
+  AdminBookingDetailDto,
+  AdminCustomerDetailDto,
   AdminDashboardDto,
+  AdminManagerDetailDto,
   BookingDto,
   CategoryDto,
   ManagerAccessRequestDto,
@@ -52,12 +55,28 @@ export function getAdminBookings(
   });
 }
 
+export function getAdminBookingById(
+  bookingId: string,
+): Promise<ApiResult<AdminBookingDetailDto>> {
+  return getApi<AdminBookingDetailDto>(
+    `/api/v1/bookings/${encodeURIComponent(bookingId)}`,
+  );
+}
+
 export function getAdminPaymentAttempts(
   filters?: AdminPaymentAttemptFilters,
 ): Promise<ApiResult<PaymentAttemptDto[]>> {
   return getApi<PaymentAttemptDto[]>("/api/v1/admin/payment-attempts", {
     query: filters as Record<string, string | number | undefined>,
   });
+}
+
+export function getAdminPaymentAttemptById(
+  attemptId: string,
+): Promise<ApiResult<PaymentAttemptDto>> {
+  return getApi<PaymentAttemptDto>(
+    `/api/v1/payment-attempts/${encodeURIComponent(attemptId)}`,
+  );
 }
 
 export function getAdminCustomers(
@@ -68,12 +87,28 @@ export function getAdminCustomers(
   });
 }
 
+export function getAdminCustomerById(
+  userId: string,
+): Promise<ApiResult<AdminCustomerDetailDto>> {
+  return getApi<AdminCustomerDetailDto>(
+    `/api/v1/admin/customers/${encodeURIComponent(userId)}`,
+  );
+}
+
 export function getAdminManagers(
   filters?: AdminUserFilters,
 ): Promise<ApiResult<UserSummaryDto[]>> {
   return getApi<UserSummaryDto[]>("/api/v1/admin/managers", {
     query: filters as Record<string, string | number | boolean | undefined>,
   });
+}
+
+export function getAdminManagerById(
+  userId: string,
+): Promise<ApiResult<AdminManagerDetailDto>> {
+  return getApi<AdminManagerDetailDto>(
+    `/api/v1/admin/managers/${encodeURIComponent(userId)}`,
+  );
 }
 
 export function setManagerActive(
@@ -113,6 +148,14 @@ export function getAdminCategories(
 ): Promise<ApiResult<CategoryDto[]>> {
   return getApi<CategoryDto[]>("/api/v1/admin/categories", {
     query: filters as Record<string, string | number | undefined>,
+  });
+}
+
+export function uploadAdminCategoryImage(
+  imageDataUrl: string,
+): Promise<ApiResult<{ readonly url: string }>> {
+  return postApi<{ readonly url: string }>("/api/v1/admin/categories/upload-image", {
+    image: imageDataUrl,
   });
 }
 

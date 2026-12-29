@@ -65,7 +65,6 @@ export default function AdminPackagesClientPage() {
   const [editMinGuests, setEditMinGuests] = useState("");
   const [editCategoryId, setEditCategoryId] = useState("");
   const [editAdditional, setEditAdditional] = useState("");
-  const [additionalError, setAdditionalError] = useState<string | null>(null);
   const [editFeatured, setEditFeatured] = useState(false);
 
   const packages = useApiResource<PackageDto[]>(
@@ -138,13 +137,11 @@ export default function AdminPackagesClientPage() {
     setEditMinGuests(String(pkg.minimumGuestCount));
     setEditCategoryId(pkg.categoryId);
     setEditAdditional(pkg.additionalInformation ?? "");
-    setAdditionalError(null);
     setEditFeatured(pkg.isFeatured === true);
   }
 
   function closeEdit() {
     setEdit(null);
-    setAdditionalError(null);
   }
 
   async function handleUpdate(event: FormEvent<HTMLFormElement>) {
@@ -163,18 +160,6 @@ export default function AdminPackagesClientPage() {
 
     const currentAdditional = edit.additionalInformation ?? "";
     const nextAdditional = editAdditional.trim();
-    if (!nextAdditional && currentAdditional) {
-      const message =
-        "Additional information cannot be cleared: the API ignores empty values, so the existing text would remain. Enter replacement text or keep the current value.";
-      setAdditionalError(message);
-      showToast({
-        tone: "error",
-        title: "Additional information cannot be cleared",
-        description: message,
-      });
-      return;
-    }
-    setAdditionalError(null);
 
     const input: Record<string, unknown> = {};
     if (editName.trim() !== edit.name) input.name = editName.trim();
@@ -399,20 +384,14 @@ export default function AdminPackagesClientPage() {
               <FormField
                 id="edit-package-additional"
                 label="Additional information"
-                hint="Optional. Existing text can be replaced, but cannot be cleared to blank."
-                error={additionalError ?? undefined}
+                hint="Optional. Leave blank to remove existing additional information."
               >
                 <textarea
                   id="edit-package-additional"
                   className="field-input min-h-[5rem]"
                   maxLength={5000}
                   value={editAdditional}
-                  aria-invalid={additionalError ? true : undefined}
-                  aria-describedby={additionalError ? "edit-package-additional-error" : undefined}
-                  onChange={(e) => {
-                    setEditAdditional(e.target.value);
-                    setAdditionalError(null);
-                  }}
+                  onChange={(e) => setEditAdditional(e.target.value)}
                 />
               </FormField>
             </div>
@@ -506,6 +485,11 @@ export default function AdminPackagesClientPage() {
                     <li key={item.menuItemId} className="rounded-lg border border-line bg-[#F8F1E5] px-3 py-2 text-sm">
                       <p className="font-medium text-ink">{item.name}</p>
                       <p className="text-xs text-ink-muted">{item.foodCategory}{item.description ? ` - ${item.description}` : ""}</p>
+                      {item.price ? (
+                        <p className="mt-1 text-xs text-ink-muted">
+                          Informational item price: {formatBdt(Number(item.price) || 0)}
+                        </p>
+                      ) : null}
                     </li>
                   ))}
                 </ul>

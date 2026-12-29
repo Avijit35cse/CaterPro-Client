@@ -1,5 +1,37 @@
-import { API_BASE_URL } from "@/lib/auth-client";
 import { formatBdt } from "@/lib/format";
+
+const PUBLIC_API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000"
+).replace(/\/+$/, "");
+
+/**
+ * Server Components must fetch the Express API directly. Fetching the public
+ * Client origin from the Next server can fail behind rewrites or deployments.
+ */
+function getServerApiBaseUrl(): string | null {
+  const configured = process.env.API_PROXY_TARGET?.trim() || "http://localhost:5000";
+
+  try {
+    const parsed = new URL(configured);
+    if (
+      (parsed.protocol !== "http:" && parsed.protocol !== "https:") ||
+      parsed.username ||
+      parsed.password
+    ) {
+      return null;
+    }
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
+function getCatalogBaseUrl(): string {
+  if (typeof window === "undefined") {
+    return getServerApiBaseUrl() ?? PUBLIC_API_BASE_URL;
+  }
+  return PUBLIC_API_BASE_URL;
+}
 
 /** Public catalog types mirror `docs/07-api-documentation.md` 5.1. */
 export type PublicCategory = {
@@ -26,6 +58,8 @@ export type PublicPackageMenuItem = {
   readonly description?: string;
   readonly foodCategory: string;
   readonly imageUrl?: string;
+  /** Informational item price in BDT; never part of the package price. */
+  readonly price?: string;
 };
 
 export type PublicManagerBusinessInfo = {
@@ -89,7 +123,7 @@ export type CatalogResult<T> =
     };
 
 function buildUrl(path: string, query?: CatalogQuery): string {
-  const url = new URL(`${API_BASE_URL.replace(/\/$/, "")}${path}`);
+  const url = new URL(`${getCatalogBaseUrl()}${path}`);
   if (query) {
     for (const [key, value] of Object.entries(query)) {
       if (value !== undefined && value !== "") {

@@ -306,6 +306,20 @@ export default function AdminManagersClientPage() {
                     <span className="font-mono text-xs">{manager.id}</span>
                   ),
                 },
+                {
+                  key: "details",
+                  header: "Details",
+                  render: (manager) => (
+                    <Link
+                      href={`/dashboard/admin/managers/${encodeURIComponent(manager.id)}`}
+                      className="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
+                      aria-label={`View details for ${userDisplayName(manager)}`}
+                    >
+                      View details
+                      <ArrowRightIcon className="h-4 w-4 shrink-0" />
+                    </Link>
+                  ),
+                },
               ]}
             />
 

@@ -21,6 +21,8 @@ export type ManagerPackageInput = {
     foodCategory: string;
     description?: string;
     imageUrl?: string;
+    /** Optional informational item price in BDT; does not change package price. */
+    readonly price?: string;
   }[];
   additionalInformation?: string;
 };
@@ -120,4 +122,12 @@ export function getManagerPaymentAttempts(
   return getApi<PaymentAttemptDto[]>("/api/v1/managers/me/payment-attempts", {
     query: filters as Record<string, string | number | undefined>,
   });
+}
+
+export function getManagerPaymentAttemptById(
+  attemptId: string,
+): Promise<ApiResult<PaymentAttemptDto>> {
+  return getApi<PaymentAttemptDto>(
+    `/api/v1/payment-attempts/${encodeURIComponent(attemptId)}`,
+  );
 }

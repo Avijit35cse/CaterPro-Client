@@ -9,6 +9,7 @@ type ChatMessage = {
   readonly id: number;
   readonly role: "user" | "assistant";
   readonly content: string;
+  readonly isError?: boolean;
   readonly catalogEmpty?: boolean;
   readonly packages?: readonly {
     readonly id: string;
@@ -109,6 +110,7 @@ export function CaterProAssistant() {
 
     const conversation = [...messages, userMessage];
     const sendableMessages = conversation
+      .filter((message) => !message.isError)
       .slice(-MAX_HISTORY_MESSAGES)
       .map(({ role, content: messageContent }) => ({
         role,
@@ -137,6 +139,7 @@ export function CaterProAssistant() {
             id: Date.now() + 1,
             role: "assistant",
             content: result.message,
+            isError: true,
           },
         ]);
         return;
@@ -160,6 +163,7 @@ export function CaterProAssistant() {
           role: "assistant",
           content:
             "Sorry, I couldn't process your message. Please try again.",
+          isError: true,
         },
       ]);
     } finally {

@@ -260,6 +260,9 @@ function ManagerBookingLoader({ params }: { readonly params: Promise<{ id: strin
                     className="rounded-full border border-line bg-paper/60 px-3 py-1 text-xs text-ink-muted"
                   >
                     {item.name} ({item.foodCategory})
+                    {item.price
+                      ? ` - informational item price: ${formatBdt(Number(item.price) || 0)}`
+                      : ""}
                   </span>
                 ))}
               </dd>

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useMemo, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-header";
 import { DashboardError, DashboardLoading } from "@/components/dashboard/dashboard-states";
@@ -17,9 +18,11 @@ import type { BookingDto, PaymentAttemptDto, UserSummaryDto } from "@/lib/domain
 import { formatBdt } from "@/lib/format";
 import { useApiResource } from "@/lib/use-api-resource";
 
+const PAGE_SIZE = 20;
 const BOOKING_STATUSES = ["Pending", "Confirmed", "Rejected", "Cancelled"];
 const EVENT_PROGRESS = ["Not Applicable", "Not Started", "Preparation", "In Progress", "Completed"];
 const PAYMENT_OUTCOMES = ["Awaiting Payment", "Paid"];
+const ATTEMPT_STATUSES = ["Pending", "Paid", "Failed", "Refunded"];
 
 function managerOptionLabel(manager: UserSummaryDto): string {
   return (
@@ -30,29 +33,54 @@ function managerOptionLabel(manager: UserSummaryDto): string {
   );
 }
 
+function eventDateStart(value: string): string | undefined {
+  return value ? `${value}T00:00:00.000Z` : undefined;
+}
+
+function eventDateEnd(value: string): string | undefined {
+  return value ? `${value}T23:59:59.999Z` : undefined;
+}
+
 export default function AdminBookingsClientPage() {
   const { role } = useAuth();
   const isAdmin = role === "Admin";
-  const [filters, setFilters] = useState<AdminBookingFilters>({ limit: 100 });
+  const [filters, setFilters] = useState<AdminBookingFilters>({});
+  const [page, setPage] = useState(1);
+  const [validationMessage, setValidationMessage] = useState<string | null>(null);
   const [draft, setDraft] = useState<{
     customerName: string;
     managerId: string;
     eventDateFrom: string;
+    eventDateTo: string;
     bookingStatus: string;
     eventProgress: string;
     paymentOutcome: string;
+    attemptStatus: string;
   }>({
     customerName: "",
     managerId: "",
     eventDateFrom: "",
+    eventDateTo: "",
     bookingStatus: "",
     eventProgress: "",
     paymentOutcome: "",
+    attemptStatus: "",
   });
 
   const bookings = useApiResource<BookingDto[]>(
-    () => getAdminBookings(filters),
-    [filters],
+    () => getAdminBookings({ ...filters, page, limit: PAGE_SIZE }),
+    [filters, page],
+    isAdmin,
+  );
+  const awaiting = useApiResource<BookingDto[]>(
+    () =>
+      getAdminBookings({
+        bookingStatus: "Confirmed",
+        eventProgress: "Completed",
+        paymentOutcome: "Awaiting Payment",
+        limit: 100,
+      }),
+    [],
     isAdmin,
   );
   const attempts = useApiResource<PaymentAttemptDto[]>(
@@ -66,27 +94,52 @@ export default function AdminBookingsClientPage() {
     isAdmin,
   );
 
+  const managerById = useMemo(() => {
+    const map = new Map<string, UserSummaryDto>();
+    for (const manager of managers.data ?? []) {
+      map.set(manager.id, manager);
+    }
+    return map;
+  }, [managers.data]);
+
   if (!isAdmin) return <DashboardLoading label="Confirming your role..." />;
 
   const allBookings = bookings.data ?? [];
-  const awaitingPayment = allBookings.filter(
-    (booking) =>
-      booking.bookingStatus === "Confirmed" &&
-      booking.eventProgress === "Completed" &&
-      booking.bookingPaymentOutcome !== "Paid",
-  );
+  const awaitingPayment = awaiting.data ?? [];
+  const pagination = bookings.meta?.pagination ?? null;
+  const currentPage = pagination?.page ?? page;
+  const totalPages = pagination?.totalPages ?? 0;
+  const total = pagination?.total ?? allBookings.length;
+
+  function managerLabel(managerId: string): string {
+    const manager = managerById.get(managerId);
+    return manager ? managerOptionLabel(manager) : managerId;
+  }
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (
+      draft.eventDateFrom &&
+      draft.eventDateTo &&
+      draft.eventDateFrom > draft.eventDateTo
+    ) {
+      setValidationMessage("Event date from cannot be after event date to.");
+      return;
+    }
+    setValidationMessage(null);
+    const from = eventDateStart(draft.eventDateFrom);
+    const to = eventDateEnd(draft.eventDateTo);
     setFilters({
-      limit: 100,
       ...(draft.customerName.trim() ? { customerName: draft.customerName.trim() } : {}),
       ...(draft.managerId ? { managerId: draft.managerId } : {}),
-      ...(draft.eventDateFrom ? { eventDateFrom: draft.eventDateFrom } : {}),
+      ...(from ? { eventDateFrom: from } : {}),
+      ...(to ? { eventDateTo: to } : {}),
       ...(draft.bookingStatus ? { bookingStatus: draft.bookingStatus } : {}),
       ...(draft.eventProgress ? { eventProgress: draft.eventProgress } : {}),
       ...(draft.paymentOutcome ? { paymentOutcome: draft.paymentOutcome } : {}),
+      ...(draft.attemptStatus ? { attemptStatus: draft.attemptStatus } : {}),
     });
+    setPage(1);
   }
 
   function resetFilters() {
@@ -94,11 +147,15 @@ export default function AdminBookingsClientPage() {
       customerName: "",
       managerId: "",
       eventDateFrom: "",
+      eventDateTo: "",
       bookingStatus: "",
       eventProgress: "",
       paymentOutcome: "",
+      attemptStatus: "",
     });
-    setFilters({ limit: 100 });
+    setValidationMessage(null);
+    setFilters({});
+    setPage(1);
   }
 
   return (
@@ -122,6 +179,7 @@ export default function AdminBookingsClientPage() {
                 id="adm-search"
                 type="search"
                 className="field-input pl-10"
+                maxLength={120}
                 value={draft.customerName}
                 onChange={(e) => setDraft({ ...draft, customerName: e.target.value })}
                 placeholder="Search name"
@@ -161,13 +219,23 @@ export default function AdminBookingsClientPage() {
             )}
           </div>
           <div>
-            <label htmlFor="adm-date" className="field-label">Event date from</label>
+            <label htmlFor="adm-date-from" className="field-label">Event date from</label>
             <input
-              id="adm-date"
+              id="adm-date-from"
               type="date"
               className="field-input"
               value={draft.eventDateFrom}
               onChange={(e) => setDraft({ ...draft, eventDateFrom: e.target.value })}
+            />
+          </div>
+          <div>
+            <label htmlFor="adm-date-to" className="field-label">Event date to</label>
+            <input
+              id="adm-date-to"
+              type="date"
+              className="field-input"
+              value={draft.eventDateTo}
+              onChange={(e) => setDraft({ ...draft, eventDateTo: e.target.value })}
             />
           </div>
           <div>
@@ -195,7 +263,7 @@ export default function AdminBookingsClientPage() {
             </select>
           </div>
           <div>
-            <label htmlFor="adm-payment" className="field-label">Payment outcome</label>
+            <label htmlFor="adm-payment" className="field-label">Payment status (booking)</label>
             <select
               id="adm-payment"
               className="field-input"
@@ -206,16 +274,36 @@ export default function AdminBookingsClientPage() {
               {PAYMENT_OUTCOMES.map((outcome) => <option key={outcome} value={outcome}>{outcome}</option>)}
             </select>
           </div>
+          <div>
+            <label htmlFor="adm-attempt-status" className="field-label">Payment attempt status</label>
+            <select
+              id="adm-attempt-status"
+              className="field-input"
+              value={draft.attemptStatus}
+              onChange={(e) => setDraft({ ...draft, attemptStatus: e.target.value })}
+            >
+              <option value="">All attempt statuses</option>
+              {ATTEMPT_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
+            </select>
+          </div>
           <div className="flex flex-wrap items-end gap-3 lg:col-span-3">
             <button type="submit" className="btn-primary w-fit">Apply filters</button>
             <button type="button" className="btn-secondary w-fit" onClick={resetFilters}>Reset</button>
           </div>
         </form>
+        {validationMessage && (
+          <p className="field-error mt-3" role="alert">
+            {validationMessage}
+          </p>
+        )}
+        <p className="field-hint mt-3">
+          Search, filters, date range, attempt status, and pagination are applied by the Admin bookings API.
+        </p>
       </section>
 
       <section aria-labelledby="admin-bookings-title" className="space-y-4">
         <h2 id="admin-bookings-title" className="font-serif text-2xl text-ink">
-          Platform bookings ({allBookings.length})
+          Platform bookings ({total})
         </h2>
         {bookings.loading ? (
           <DashboardLoading label="Loading bookings..." />
@@ -234,7 +322,7 @@ export default function AdminBookingsClientPage() {
                 render: (b) => (
                   <div>
                     <p className="font-semibold">{b.customerSnapshot?.name ?? b.customerId}</p>
-                    <p className="text-xs text-ink-muted">{b.managerId}</p>
+                    <p className="text-xs text-ink-muted">{managerLabel(b.managerId)}</p>
                   </div>
                 ),
               },
@@ -269,14 +357,54 @@ export default function AdminBookingsClientPage() {
                 header: "Payment outcome",
                 render: (b) => <StatusBadge label={b.bookingPaymentOutcome} />,
               },
+              {
+                key: "actions",
+                header: "Actions",
+                render: (b) => (
+                  <Link
+                    href={`/dashboard/admin/bookings/${encodeURIComponent(b.id)}`}
+                    className="btn-secondary min-h-[2.25rem] px-3 py-1 text-xs"
+                  >
+                    View details
+                  </Link>
+                ),
+              },
             ]}
           />
         )}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-ink-muted" aria-live="polite">
+            {bookings.loading
+              ? "Loading bookings..."
+              : `Showing ${allBookings.length} of ${total} ${total === 1 ? "booking" : "bookings"}.`}
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-sm font-medium text-ink-muted">
+              {totalPages > 0 ? `Page ${currentPage} of ${totalPages}` : "Page 1 of 1"}
+            </span>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              disabled={bookings.loading || currentPage <= 1}
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setPage((current) => current + 1)}
+              disabled={bookings.loading || currentPage >= totalPages}
+            >
+              Next
+            </button>
+          </div>
+        </div>
         <p className="field-hint">
           No exceptional status-change control is provided. Admin handling of reported booking
           issues and inappropriate/fraudulent activity requires approved policies; report
           fields, categories, status values, actor permissions, and resolution rules are
-          PENDING.
+          PENDING. This page is limited to read-only visibility and filtering.
         </p>
       </section>
 
@@ -284,23 +412,41 @@ export default function AdminBookingsClientPage() {
         <h2 id="admin-awaiting-title" className="font-serif text-2xl text-ink">
           Completed bookings awaiting payment ({awaitingPayment.length})
         </h2>
-        <DataTable
-          caption="Confirmed + Completed with no verified successful payment"
-          getRowKey={(booking) => booking.id}
-          rows={awaitingPayment}
-          empty="No completed bookings are awaiting payment."
-          columns={[
-            { key: "ref", header: "Booking", render: (b) => b.bookingReference },
-            { key: "customer", header: "Customer", render: (b) => b.customerSnapshot?.name ?? b.customerId },
-            { key: "manager", header: "Manager", render: (b) => b.managerId },
-            { key: "total", header: "Snapshot total", render: (b) => formatBdt(Number(b.pricingSnapshot.totalAmount) || 0) },
-            {
-              key: "progress",
-              header: "Event progress",
-              render: (b) => <StatusBadge label={b.eventProgress} />,
-            },
-          ]}
-        />
+        {awaiting.loading ? (
+          <DashboardLoading label="Loading completed bookings..." />
+        ) : awaiting.error ? (
+          <DashboardError message={awaiting.error} onRetry={() => void awaiting.reload()} />
+        ) : (
+          <DataTable
+            caption="Confirmed + Completed with no verified successful payment"
+            getRowKey={(booking) => booking.id}
+            rows={awaitingPayment}
+            empty="No completed bookings are awaiting payment."
+            columns={[
+              { key: "ref", header: "Booking", render: (b) => b.bookingReference },
+              { key: "customer", header: "Customer", render: (b) => b.customerSnapshot?.name ?? b.customerId },
+              { key: "manager", header: "Manager", render: (b) => managerLabel(b.managerId) },
+              { key: "total", header: "Snapshot total", render: (b) => formatBdt(Number(b.pricingSnapshot.totalAmount) || 0) },
+              {
+                key: "progress",
+                header: "Event progress",
+                render: (b) => <StatusBadge label={b.eventProgress} />,
+              },
+              {
+                key: "actions",
+                header: "Actions",
+                render: (b) => (
+                  <Link
+                    href={`/dashboard/admin/bookings/${encodeURIComponent(b.id)}`}
+                    className="btn-secondary min-h-[2.25rem] px-3 py-1 text-xs"
+                  >
+                    View details
+                  </Link>
+                ),
+              },
+            ]}
+          />
+        )}
         <p className="field-hint">
           Failed attempts do not remove a booking from this view unless a later attempt is
           successfully verified.
@@ -333,7 +479,7 @@ export default function AdminBookingsClientPage() {
               { key: "customer", header: "Customer", render: (a) => a.customerId },
               { key: "manager", header: "Manager", render: (a) => a.managerId },
               { key: "amount", header: "Amount", render: (a) => `${formatBdt(Number(a.amount) || 0)} ${a.currency}` },
-              { key: "method", header: "Payment method", render: (a) => a.paymentMethod ?? "—" },
+              { key: "method", header: "Payment method", render: (a) => a.paymentMethod ?? "Not available" },
               {
                 key: "attempt",
                 header: "Attempt status",
@@ -347,7 +493,7 @@ export default function AdminBookingsClientPage() {
               {
                 key: "provider",
                 header: "SSLCommerz transaction ID",
-                render: (a) => a.providerTransactionId ?? "—",
+                render: (a) => a.providerTransactionId ?? "Not available",
               },
               { key: "date", header: "Created", render: (a) => a.createdAt.slice(0, 10) },
             ]}

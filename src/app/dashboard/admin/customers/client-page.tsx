@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { AdminRoleControl, type AssignableUserRole } from "@/components/dashboard/admin-role-control";
@@ -7,7 +8,7 @@ import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-heade
 import { DashboardError, DashboardLoading } from "@/components/dashboard/dashboard-states";
 import { DataTable } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
-import { SearchIcon } from "@/components/ui/icons";
+import { ArrowRightIcon, SearchIcon } from "@/components/ui/icons";
 import { useToast } from "@/components/ui/toast-provider";
 import { getAdminCustomers, setUserRole } from "@/lib/admin-client";
 import { describeApiError } from "@/lib/api-client";
@@ -200,6 +201,20 @@ export default function AdminCustomersClientPage() {
                   key: "id",
                   header: "User ID",
                   render: (user) => <span className="font-mono text-xs">{user.id}</span>,
+                },
+                {
+                  key: "details",
+                  header: "Details",
+                  render: (user) => (
+                    <Link
+                      href={`/dashboard/admin/customers/${encodeURIComponent(user.id)}`}
+                      className="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
+                      aria-label={`View details for ${userDisplayName(user)}`}
+                    >
+                      View details
+                      <ArrowRightIcon className="h-4 w-4 shrink-0" />
+                    </Link>
+                  ),
                 },
               ]}
             />

@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-header";
 import { DashboardError, DashboardLoading } from "@/components/dashboard/dashboard-states";
 import { DataTable } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import { ArrowRightIcon } from "@/components/ui/icons";
 import {
   getAdminManagers,
   getAdminPaymentAttempts,
@@ -253,6 +255,20 @@ export default function AdminTransactionsClientPage() {
                   key: "outcome",
                   header: "Recorded outcome",
                   render: (attempt) => outcomeDateLabel(attempt),
+                },
+                {
+                  key: "details",
+                  header: "Details",
+                  render: (attempt) => (
+                    <Link
+                      href={`/dashboard/admin/transactions/${encodeURIComponent(attempt.id)}`}
+                      className="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
+                      aria-label={`View details for transaction ${attempt.internalTransactionId}`}
+                    >
+                      View details
+                      <ArrowRightIcon className="h-4 w-4 shrink-0" />
+                    </Link>
+                  ),
                 },
               ]}
             />

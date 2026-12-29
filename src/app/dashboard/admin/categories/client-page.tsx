@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { ConfirmationDialog } from "@/components/dashboard/confirmation-dialog";
 import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-header";
@@ -13,10 +13,34 @@ import {
   deleteAdminCategory,
   getAdminCategories,
   updateAdminCategory,
+  uploadAdminCategoryImage,
 } from "@/lib/admin-client";
 import { describeApiError } from "@/lib/api-client";
 import type { CategoryDto } from "@/lib/domain-types";
 import { useApiResource } from "@/lib/use-api-resource";
+
+const CATEGORY_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+const CATEGORY_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        resolve(reader.result);
+      } else {
+        reject(new Error("Could not read image file."));
+      }
+    };
+    reader.onerror = () => reject(new Error("Could not read image file."));
+    reader.readAsDataURL(file);
+  });
+}
 
 export default function AdminCategoriesClientPage() {
   const { role } = useAuth();
@@ -27,6 +51,8 @@ export default function AdminCategoriesClientPage() {
   const [imageOrIcon, setImageOrIcon] = useState("");
   const [editing, setEditing] = useState<CategoryDto | null>(null);
   const [busy, setBusy] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [imageUploadError, setImageUploadError] = useState<string | null>(null);
 
   const categories = useApiResource<CategoryDto[]>(
     () => getAdminCategories({ limit: 100 }),
@@ -35,6 +61,53 @@ export default function AdminCategoriesClientPage() {
   );
 
   if (!isAdmin) return <DashboardLoading label="Confirming your role..." />;
+
+  async function handleImageFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    setImageUploadError(null);
+    if (!CATEGORY_IMAGE_TYPES.has(file.type)) {
+      const message = "Choose a JPEG, PNG, WebP, or GIF image.";
+      setImageUploadError(message);
+      showToast({ tone: "error", title: "Unsupported image", description: message });
+      input.value = "";
+      return;
+    }
+    if (file.size > CATEGORY_IMAGE_MAX_BYTES) {
+      const message = "Image must be 5 MB or smaller.";
+      setImageUploadError(message);
+      showToast({ tone: "error", title: "Image too large", description: message });
+      input.value = "";
+      return;
+    }
+
+    setUploadingImage(true);
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      const result = await uploadAdminCategoryImage(dataUrl);
+      if (!result.ok) {
+        const message = describeApiError(result);
+        setImageUploadError(message);
+        showToast({ tone: "error", title: "Could not upload image", description: message });
+        return;
+      }
+      setImageOrIcon(result.data.url);
+      showToast({
+        tone: "success",
+        title: "Image uploaded",
+        description: "The ImgBB image URL has been added to the category field.",
+      });
+    } catch {
+      const message = "Could not read the selected image file.";
+      setImageUploadError(message);
+      showToast({ tone: "error", title: "Could not upload image", description: message });
+    } finally {
+      setUploadingImage(false);
+      input.value = "";
+    }
+  }
 
   async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -53,6 +126,7 @@ export default function AdminCategoriesClientPage() {
     setName("");
     setDescription("");
     setImageOrIcon("");
+    setImageUploadError(null);
     await categories.reload();
   }
 
@@ -75,6 +149,7 @@ export default function AdminCategoriesClientPage() {
     setName("");
     setDescription("");
     setImageOrIcon("");
+    setImageUploadError(null);
     await categories.reload();
   }
 
@@ -128,6 +203,32 @@ export default function AdminCategoriesClientPage() {
             />
           </FormField>
           <div className="sm:col-span-2">
+            <FormField
+              id="category-image-upload"
+              label="Upload image to ImgBB"
+              hint="Optional. JPEG, PNG, WebP, or GIF up to 5 MB. The uploaded ImgBB URL is filled into the field above."
+            >
+              <input
+                id="category-image-upload"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                className="field-input"
+                disabled={busy || uploadingImage}
+                onChange={(e) => void handleImageFileChange(e)}
+              />
+            </FormField>
+            {uploadingImage ? (
+              <p className="field-hint mt-2" role="status">
+                Uploading image to ImgBB...
+              </p>
+            ) : null}
+            {imageUploadError ? (
+              <p className="field-error mt-2" role="alert">
+                {imageUploadError}
+              </p>
+            ) : null}
+          </div>
+          <div className="sm:col-span-2">
             <FormField id="category-description" label="Description" hint="Optional">
               <textarea
                 id="category-description"
@@ -139,18 +240,20 @@ export default function AdminCategoriesClientPage() {
             </FormField>
           </div>
           <div className="flex flex-wrap gap-3 sm:col-span-2">
-            <button type="submit" className="btn-primary w-fit" disabled={busy}>
-              {editing ? "Save changes" : "Create category"}
+            <button type="submit" className="btn-primary w-fit" disabled={busy || uploadingImage}>
+              {busy ? "Saving..." : uploadingImage ? "Uploading image..." : editing ? "Save changes" : "Create category"}
             </button>
             {editing && (
               <button
                 type="button"
                 className="btn-secondary w-fit"
+                disabled={busy || uploadingImage}
                 onClick={() => {
                   setEditing(null);
                   setName("");
                   setDescription("");
                   setImageOrIcon("");
+                  setImageUploadError(null);
                 }}
               >
                 Cancel edit
@@ -194,6 +297,7 @@ export default function AdminCategoriesClientPage() {
                       setName(c.name);
                       setDescription(c.description ?? "");
                       setImageOrIcon(c.imageOrIcon ?? "");
+                      setImageUploadError(null);
                     }}
                   >
                     Edit

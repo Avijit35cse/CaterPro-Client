@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useMemo } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-header";
 import {
@@ -12,8 +13,8 @@ import {
 import { DataTable } from "@/components/dashboard/data-table";
 import { SummaryCard } from "@/components/dashboard/summary-card";
 import { ArrowRightIcon } from "@/components/ui/icons";
-import { getAdminDashboard } from "@/lib/admin-client";
-import type { AdminDashboardDto } from "@/lib/domain-types";
+import { getAdminDashboard, getAdminManagers } from "@/lib/admin-client";
+import type { AdminDashboardDto, UserSummaryDto } from "@/lib/domain-types";
 import { formatBdt } from "@/lib/format";
 import { useApiResource } from "@/lib/use-api-resource";
 
@@ -21,6 +22,24 @@ export default function AdminDashboardClientPage() {
   const { role } = useAuth();
   const isAdmin = role === "Admin";
   const dashboard = useApiResource<AdminDashboardDto>(getAdminDashboard, [], isAdmin);
+  const managers = useApiResource<UserSummaryDto[]>(
+    () => getAdminManagers({ limit: 100 }),
+    [],
+    isAdmin,
+  );
+  const managerLabels = useMemo(() => {
+    const labels = new Map<string, string>();
+    for (const manager of managers.data ?? []) {
+      labels.set(
+        manager.id,
+        manager.businessProfile?.businessName ??
+          manager.name ??
+          manager.email ??
+          manager.id,
+      );
+    }
+    return labels;
+  }, [managers.data]);
 
   if (!isAdmin) return <DashboardLoading label="Confirming your role..." />;
   if (dashboard.loading) return <DashboardLoading label="Loading platform summary..." />;
@@ -50,7 +69,7 @@ export default function AdminDashboardClientPage() {
         <h2 id="admin-summary-title" className="mb-4 text-base font-bold text-ink">
           Platform metrics
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <SummaryCard label="Total customers" value={data.totalCustomers} hint="Registered customers" />
           <SummaryCard label="Total catering managers" value={data.totalManagers} hint="Approved manager accounts" />
           <SummaryCard label="Total packages" value={data.totalPackages} hint="Platform catalog" />
@@ -59,7 +78,17 @@ export default function AdminDashboardClientPage() {
           <SummaryCard
             label="Revenue Received"
             value={formatBdt(Number(data.revenueReceived) || 0)}
-            hint={`Verified successful payments only · ${data.awaitingPaymentSummary.count} awaiting payment · ${data.failedAttemptsSummary.count} failed attempt(s) excluded`}
+            hint="Backend-verified successful payments only"
+          />
+          <SummaryCard
+            label="Completed bookings awaiting payment"
+            value={data.awaitingPaymentSummary.count}
+            hint="Confirmed + Completed with no verified successful payment"
+          />
+          <SummaryCard
+            label="Failed payment attempts"
+            value={data.failedAttemptsSummary.count}
+            hint="Tracked separately and excluded from Revenue Received"
           />
         </div>
       </section>
@@ -82,11 +111,23 @@ export default function AdminDashboardClientPage() {
             {
               key: "manager",
               header: "Catering manager",
-              render: (row) => <span className="font-mono text-xs">{row.managerId}</span>,
+              render: (row) => (
+                <div>
+                  <p className="font-medium">{managerLabels.get(row.managerId) ?? row.managerId}</p>
+                  {managerLabels.has(row.managerId) && (
+                    <p className="font-mono text-xs text-ink-muted">{row.managerId}</p>
+                  )}
+                </div>
+              ),
             },
             { key: "bookings", header: "Total bookings", render: (row) => row.totalBookings },
           ]}
         />
+        {managers.error && (
+          <p className="field-hint" role="status">
+            Manager names could not be loaded, so manager IDs are shown instead. {managers.error}
+          </p>
+        )}
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { InfoIcon, SpinnerIcon } from "@/components/ui/icons";
 import { authClient } from "@/lib/auth-client";
+import { getSafeAuthNextPath } from "@/lib/auth-redirect";
 
 type GoogleAuthButtonProps = {
   readonly disabled?: boolean;
@@ -11,8 +12,8 @@ type GoogleAuthButtonProps = {
 function getGoogleCallbackUrl(): string {
   // The active browser origin is the configured client origin in every environment.
   const callbackUrl = new URL("/login", window.location.origin);
-  const next = new URLSearchParams(window.location.search).get("next");
-  if (next?.startsWith("/") && !next.startsWith("//")) {
+  const next = getSafeAuthNextPath(window.location.search);
+  if (next) {
     callbackUrl.searchParams.set("next", next);
   }
   return callbackUrl.toString();

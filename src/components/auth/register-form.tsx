@@ -8,6 +8,7 @@ import { EyeIcon, EyeOffIcon, InfoIcon, SpinnerIcon } from "@/components/ui/icon
 import { FormField } from "@/components/ui/form-field";
 import { useToast } from "@/components/ui/toast-provider";
 import { authClient, getDashboardHrefForRole } from "@/lib/auth-client";
+import { getSafeAuthNextPath } from "@/lib/auth-redirect";
 
 type RegisterErrors = {
   name?: string;
@@ -22,9 +23,7 @@ const MAX_PASSWORD_LENGTH = 128;
 
 function getSafeNextPath(): string | null {
   if (typeof window === "undefined") return null;
-  const next = new URLSearchParams(window.location.search).get("next");
-  if (!next || !next.startsWith("/") || next.startsWith("//")) return null;
-  return next;
+  return getSafeAuthNextPath(window.location.search);
 }
 
 export function RegisterForm() {

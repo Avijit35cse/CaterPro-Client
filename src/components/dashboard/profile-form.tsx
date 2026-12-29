@@ -68,14 +68,22 @@ function ProfileFields({
     const body: Record<string, string> = {};
     if (name.trim()) body.name = name.trim();
     if (contactNumber.trim()) body.contactNumber = contactNumber.trim();
+    else if (profile.profile?.contactNumber) body.contactNumber = "";
     if (address.trim()) body.address = address.trim();
+    else if (profile.profile?.address) body.address = "";
     if (imageUrl.trim()) body.imageUrl = imageUrl.trim();
+    else if (profile.profile?.imageUrl) body.imageUrl = "";
     if (role === "Catering Manager") {
       if (businessName.trim()) body.businessName = businessName.trim();
+      else if (profile.businessProfile?.businessName) body.businessName = "";
       if (businessDescription.trim()) body.businessDescription = businessDescription.trim();
+      else if (profile.businessProfile?.description) body.businessDescription = "";
       if (businessContactNumber.trim()) body.businessContactNumber = businessContactNumber.trim();
+      else if (profile.businessProfile?.contactNumber) body.businessContactNumber = "";
       if (businessAddress.trim()) body.businessAddress = businessAddress.trim();
+      else if (profile.businessProfile?.address) body.businessAddress = "";
       if (businessImageUrl.trim()) body.businessImageUrl = businessImageUrl.trim();
+      else if (profile.businessProfile?.imageUrl) body.businessImageUrl = "";
     }
     if (Object.keys(body).length === 0) {
       setFormError("Enter at least one field before saving.");

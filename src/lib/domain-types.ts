@@ -49,6 +49,7 @@ export type BookingDto = {
       readonly name: string;
       readonly foodCategory: string;
       readonly description?: string;
+      readonly price?: string;
     }[];
     readonly managerBusiness?: Readonly<Record<string, string>>;
   };
@@ -103,6 +104,10 @@ export type PaymentAttemptDto = {
   };
   readonly createdAt: string;
   readonly updatedAt: string;
+};
+
+export type AdminBookingDetailDto = BookingDto & {
+  readonly paymentAttempts: readonly PaymentAttemptDto[];
 };
 
 export type NotificationDto = {
@@ -259,6 +264,30 @@ export type UserSummaryDto = {
   readonly profile?: ProfileDto["profile"];
   readonly businessProfile?: ProfileDto["businessProfile"];
   readonly managerActive?: boolean;
+};
+
+export type AdminCustomerDetailDto = {
+  readonly id: string;
+  readonly name?: string;
+  readonly email?: string;
+  readonly profile?: ProfileDto["profile"];
+  readonly bookingSummary: {
+    readonly total: number;
+    readonly pending: number;
+    readonly confirmed: number;
+    readonly completedEvents: number;
+  };
+};
+
+export type AdminManagerDetailDto = {
+  readonly id: string;
+  readonly name?: string;
+  readonly email?: string;
+  readonly profile?: ProfileDto["profile"];
+  readonly businessProfile?: ProfileDto["businessProfile"];
+  readonly managerActive?: boolean;
+  readonly packages: readonly PackageDto[];
+  readonly bookings: readonly BookingDto[];
 };
 
 export type ManagerAccessRequestDto = {

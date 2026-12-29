@@ -72,7 +72,7 @@ export function DashboardShell({ role, children }: DashboardShellProps) {
     }
   }, [isPending, isUnauthenticated, isWrongRole, authRole, pathname, router]);
 
-  if (isPending || isUnauthenticated || isWrongRole) {
+  if (isPending || isUnauthenticated || isWrongRole || (!authRole && isProfileLoading)) {
     return (
       <main id="main-content" className="dashboard-app container-shell min-h-screen py-16">
         <div className="surface-card mx-auto max-w-lg p-8 text-center">

@@ -31,7 +31,7 @@ export default async function PackageDetailPage({ params }: PackageDetailPagePro
   const { id } = await params;
   const result = await getPackageById(id);
 
-  if (!result.ok && result.status === 404) {
+  if (!result.ok && (result.status === 404 || result.status === 422)) {
     notFound();
   }
 
@@ -228,6 +228,11 @@ export default async function PackageDetailPage({ params }: PackageDetailPagePro
               <h2 id="menu-title" className="mt-2 font-serif text-3xl font-normal uppercase tracking-[0.02em] text-[#442E13]">
                 Menu items
               </h2>
+              <p className="mt-3 text-sm leading-7 text-[#675A4A]">
+                Individual item prices are informational only. The package price of{" "}
+                <strong>{formatCatalogPrice(pkg.pricePerPerson)} per person</strong> is fixed
+                and is not calculated by summing these items.
+              </p>
               {pkg.menuItems.length === 0 ? (
                 <p className="mt-4 text-sm text-[#675A4A]">
                   No menu items have been listed for this package.
@@ -262,6 +267,16 @@ export default async function PackageDetailPage({ params }: PackageDetailPagePro
                             {item.description}
                           </p>
                         ) : null}
+                        {item.price ? (
+                          <p className="mt-1.5 text-xs font-semibold text-[#442E13]">
+                            Item price: {formatCatalogPrice(item.price)}{" "}
+                            <span className="font-normal text-[#675A4A]">(informational)</span>
+                          </p>
+                        ) : (
+                          <p className="mt-1.5 text-xs text-[#675A4A]">
+                            Included in the fixed package price
+                          </p>
+                        )}
                       </div>
                     </li>
                   ))}
