@@ -68,6 +68,7 @@ export const DASHBOARD_NAV: Record<DashboardRole, DashboardNavConfig> = {
       { label: "Categories", href: "/dashboard/admin/categories", group: "Catalog" },
       { label: "Packages", href: "/dashboard/admin/packages", group: "Catalog" },
       { label: "Bookings", href: "/dashboard/admin/bookings", group: "Operations" },
+      { label: "Testimonials", href: "/dashboard/admin/testimonials", group: "Operations" },
       { label: "Transactions", href: "/dashboard/admin/transactions", group: "Operations" },
     ],
   },

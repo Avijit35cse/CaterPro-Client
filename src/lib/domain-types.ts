@@ -174,6 +174,37 @@ export type ReviewDto = {
   readonly updatedAt: string;
 };
 
+export type PublicTestimonialDto = {
+  readonly rating: number;
+  readonly text?: string;
+  readonly attribution: "CaterPro Customer";
+  readonly publishedAt: string;
+};
+
+export type AdminReviewPublicationDto = {
+  readonly isPublished: boolean;
+  readonly publishedAt?: string;
+  readonly unpublishedAt?: string;
+};
+
+export type AdminReviewDto = {
+  readonly id: string;
+  readonly rating: number;
+  readonly text?: string;
+  readonly bookingReference?: string;
+  readonly packageName?: string;
+  readonly publication: AdminReviewPublicationDto;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+};
+
+export type TestimonialPublicationDto = {
+  readonly reviewId: string;
+  readonly isPublished: boolean;
+  readonly publishedAt?: string;
+  readonly unpublishedAt?: string;
+};
+
 export type ProfileDto = {
   readonly id: string;
   readonly name?: string;

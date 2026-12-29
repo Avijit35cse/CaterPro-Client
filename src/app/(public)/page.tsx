@@ -5,7 +5,11 @@ import { PublicPackageCard } from "@/components/packages/public-package-card";
 import { CatalogCardGridSkeleton, CatalogMessage } from "@/components/ui/catalog-states";
 import { AnimatedStat } from "@/components/ui/animated-stat";
 import { ArrowRightIcon, CheckIcon } from "@/components/ui/icons";
-import { getCategories, getFeaturedPackages } from "@/lib/catalog-client";
+import { getCategories, getFeaturedPackages, getTestimonials } from "@/lib/catalog-client";
+import {
+  getTestimonialCardKey,
+  resolveTestimonialSectionState,
+} from "@/lib/testimonial-presentation";
 
 export const dynamic = "force-dynamic";
 
@@ -784,6 +788,35 @@ export default function Home() {
       </section>
 
       <section
+        id="testimonials"
+        className="relative overflow-hidden border-b border-[#DBD4C2] bg-[#F2EADA] py-20 sm:py-24"
+        aria-labelledby="testimonials-title"
+      >
+        <div className="container-shell">
+          <div className="anika-reveal max-w-3xl">
+            <p className="section-kicker">Customer voices</p>
+            <h2 id="testimonials-title" className="section-title mt-5">
+              Published <em className="font-serif italic normal-case text-[#DE6F6F]">testimonials.</em>
+            </h2>
+            <p className="mt-5 max-w-2xl text-sm leading-8 text-[#675A4A]">
+              Only reviews explicitly published by a CaterPro Admin appear here. Attribution is
+              always anonymous as CaterPro Customer; private customer information and package
+              links are never shown.
+            </p>
+          </div>
+          <Suspense
+            fallback={
+              <div className="mt-12">
+                <CatalogCardGridSkeleton count={3} />
+              </div>
+            }
+          >
+            <HomeTestimonials />
+          </Suspense>
+        </div>
+      </section>
+
+      <section
         id="begin-planning"
         className="relative overflow-hidden bg-[#F2EADA] py-20 sm:py-24"
         aria-labelledby="cta-title"
@@ -920,6 +953,84 @@ export default function Home() {
         </div>
       </section>
     </main>
+  );
+}
+
+async function HomeTestimonials() {
+  const result = await getTestimonials({ limit: "6" });
+  const state = resolveTestimonialSectionState(result);
+
+  if (state.status === "loading") {
+    return (
+      <div className="mt-12">
+        <CatalogCardGridSkeleton count={3} />
+      </div>
+    );
+  }
+
+  if (state.status === "error") {
+    return (
+      <div className="mt-12">
+        <CatalogMessage
+          title="Testimonials are temporarily unavailable"
+          description={state.message}
+        />
+      </div>
+    );
+  }
+
+  if (state.status === "empty") {
+    return (
+      <div className="mt-12">
+        <CatalogMessage
+          title="No published testimonials yet"
+          description="Customer testimonials will appear here once an Admin explicitly publishes a review."
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="anika-stagger mt-12 grid min-w-0 gap-6 md:grid-cols-2 xl:grid-cols-3">
+      {state.items.map((item, index) => (
+        <article
+          key={getTestimonialCardKey(item, index)}
+          className="anika-card anika-reveal surface-card flex min-w-0 flex-col p-6 sm:p-7"
+        >
+          <div
+            className="flex items-center gap-1 text-lg leading-none"
+            aria-label={`${item.rating} out of 5 stars`}
+          >
+            {[1, 2, 3, 4, 5].map((star) => (
+              <span
+                key={star}
+                aria-hidden="true"
+                className={star <= item.rating ? "text-[#DE6F6F]" : "text-[#DBD4C2]"}
+              >
+                ★
+              </span>
+            ))}
+          </div>
+          {item.text ? (
+            <blockquote className="mt-5 flex-1 whitespace-pre-wrap break-words text-sm leading-7 text-[#442E13]">
+              “{item.text}”
+            </blockquote>
+          ) : (
+            <p className="mt-5 flex-1 text-sm leading-7 text-[#675A4A]">
+              Rated {item.rating} out of 5 by a CaterPro Customer.
+            </p>
+          )}
+          <footer className="mt-6 border-t border-[#DBD4C2] pt-4">
+            <p className="font-serif text-lg uppercase tracking-[0.04em] text-[#442E13]">
+              {item.attribution}
+            </p>
+            <p className="mt-1 text-[0.68rem] uppercase tracking-[0.1em] text-[#675A4A]">
+              Published {item.publishedAt.slice(0, 10)}
+            </p>
+          </footer>
+        </article>
+      ))}
+    </div>
   );
 }
 

@@ -74,7 +74,7 @@ Role checks are enforced in the UI by the dashboard shell and are backed by Serv
 
 - **Customer dashboard:** summary metrics, recent bookings, explore packages, bookings, booking details, payment attempts/history, reviews, notifications, and profile (name, contact number, address, profile image URL).
 - **Catering Manager dashboard:** summary metrics, own packages (CRUD with embedded menu items), bookings, events, payments overview/detail, and personal/business profile. Package deletion is blocked by the Server when historical bookings exist.
-- **Admin dashboard:** platform metrics, manager booking totals, charts, popular packages, customers and customer details, managers and manager details, user role management, manager-access request decisions, manager activation toggles, category CRUD with optional ImgBB image upload, package oversight, booking search/filter/pagination and details, reported booking-issue review with append-only internal handling notes, and read-only transaction monitoring with filters and details.
+- **Admin dashboard:** platform metrics, manager booking totals, charts, popular packages, customers and customer details, managers and manager details, user role management, manager-access request decisions, manager activation toggles, category CRUD with optional ImgBB image upload, package oversight, booking search/filter/pagination and details, reported booking-issue review with append-only internal handling notes, review moderation with explicit testimonial publish/unpublish, and read-only transaction monitoring with filters and details.
 
 ### Payment features (frontend)
 
@@ -93,7 +93,9 @@ Role checks are enforced in the UI by the dashboard shell and are backed by Serv
 
 ### Reviews and notifications
 
-- Customers can submit one rating/review per completed booking; reviews are not automatically public testimonials.
+- Customers can submit one rating/review per completed booking; reviews remain private by default and are not automatically public testimonials.
+- Admins can review existing customer reviews, explicitly publish a review as a homepage testimonial, or unpublish it. Published testimonials use anonymous `CaterPro Customer` attribution and show only the approved rating, optional text, anonymous attribution, and publication date; no customer names, contact details, internal IDs, package links, or hidden package information are shown.
+- The homepage dynamically loads published testimonials with loading, empty, success, and error states; it never fabricates testimonials.
 - In-app notifications for Customers include booking lifecycle and successful-payment notifications, with read/unread handling.
 - Toast notifications provide success/error feedback for operations throughout the dashboard.
 
@@ -122,7 +124,7 @@ These areas are intentionally not implemented because the project business rules
 - **Refund workflows** (eligibility, initiation, approval, processing, and authority). Automatic refunds are not implemented.
 - **Payment attempt expiry and late/second captured payment reconciliation workflows**, including any Admin manual-review case UI. These require approved rules and are not exposed in the Client.
 - **Quotation/negotiation workflows** (the confirmed model uses fixed-price packages with no quotation, negotiation, advance, or partial payment workflow).
-- **Public customer testimonials** (source, moderation, approval, and publication rules are pending; reviews are not automatically published as testimonials).
+- **Review editing/deletion and non-publication moderation states** (reviews are private by default and published only through explicit Admin publication; no Pending/Rejected/Approved review workflow, rating aggregation, or ranking is defined).
 - **Full manager deactivation/session effect policy** beyond Server access checks; confirm approved behavior before relying on it.
 
 Known current UI limitations (not business-rule decisions): Admin package editing covers moderation fields in the UI and does not expose package image or menu-item editing; no dedicated unauthorized page or custom Next.js error boundary is present; the Client has no test script.

@@ -1,5 +1,5 @@
 import { formatBdt } from "@/lib/format";
-import type { PackageAvailabilityStatus } from "@/lib/domain-types";
+import type { PackageAvailabilityStatus, PublicTestimonialDto } from "@/lib/domain-types";
 
 const PUBLIC_API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000"
@@ -217,6 +217,12 @@ export function getPackageById(
   return requestCatalog<PublicPackageDetail>(
     `/api/v1/packages/${encodeURIComponent(packageId)}`,
   );
+}
+
+export function getTestimonials(
+  query?: CatalogQuery,
+): Promise<CatalogResult<PublicTestimonialDto[]>> {
+  return requestCatalog<PublicTestimonialDto[]>("/api/v1/testimonials", query);
 }
 
 /** Formats the decimal-compatible price string returned by the catalog API. */

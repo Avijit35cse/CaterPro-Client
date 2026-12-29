@@ -4,6 +4,7 @@ import type {
   AdminCustomerDetailDto,
   AdminDashboardDto,
   AdminManagerDetailDto,
+  AdminReviewDto,
   BookingDto,
   BookingIssueAdminNoteDto,
   BookingIssueDto,
@@ -11,6 +12,7 @@ import type {
   ManagerAccessRequestDto,
   PackageDto,
   PaymentAttemptDto,
+  TestimonialPublicationDto,
   UserSummaryDto,
 } from "@/lib/domain-types";
 
@@ -68,6 +70,31 @@ export function getAdminBookingById(
 ): Promise<ApiResult<AdminBookingDetailDto>> {
   return getApi<AdminBookingDetailDto>(
     `/api/v1/bookings/${encodeURIComponent(bookingId)}`,
+  );
+}
+
+export function getAdminReviews(
+  filters?: { readonly page?: number; readonly limit?: number },
+): Promise<ApiResult<AdminReviewDto[]>> {
+  return getApi<AdminReviewDto[]>("/api/v1/admin/reviews", {
+    query: filters as Record<string, string | number | undefined>,
+  });
+}
+
+export function publishAdminReview(
+  reviewId: string,
+): Promise<ApiResult<TestimonialPublicationDto>> {
+  return postApi<TestimonialPublicationDto>(
+    `/api/v1/admin/reviews/${encodeURIComponent(reviewId)}/publication`,
+    {},
+  );
+}
+
+export function unpublishAdminReview(
+  reviewId: string,
+): Promise<ApiResult<TestimonialPublicationDto>> {
+  return deleteApi<TestimonialPublicationDto>(
+    `/api/v1/admin/reviews/${encodeURIComponent(reviewId)}/publication`,
   );
 }
 
