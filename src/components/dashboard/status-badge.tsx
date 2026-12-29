@@ -34,6 +34,10 @@ const STATUS_TONES: Readonly<Record<string, Tone>> = {
   Active: "success",
   Inactive: "neutral",
   "Not recorded": "neutral",
+  Available: "success",
+  Unavailable: "warning",
+  Visible: "success",
+  Hidden: "danger",
 };
 
 export function statusTone(label: string): Tone {

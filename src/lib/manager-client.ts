@@ -2,6 +2,7 @@ import { deleteApi, getApi, patchApi, postApi, type ApiResult } from "@/lib/api-
 import type {
   BookingDto,
   ManagerDashboardDto,
+  PackageAvailabilityStatus,
   PackageDto,
   PaymentAttemptDto,
   ProfileDto,
@@ -25,6 +26,7 @@ export type ManagerPackageInput = {
     readonly price?: string;
   }[];
   additionalInformation?: string;
+  availabilityStatus?: PackageAvailabilityStatus;
 };
 
 export type ManagerBookingFilters = {

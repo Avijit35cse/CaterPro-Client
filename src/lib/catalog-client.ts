@@ -1,4 +1,5 @@
 import { formatBdt } from "@/lib/format";
+import type { PackageAvailabilityStatus } from "@/lib/domain-types";
 
 const PUBLIC_API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000"
@@ -50,6 +51,7 @@ export type PublicPackageCard = {
   readonly pricePerPerson: string;
   readonly minimumGuestCount: number;
   readonly image: string | null;
+  readonly availabilityStatus: PackageAvailabilityStatus;
 };
 
 export type PublicPackageMenuItem = {
@@ -84,6 +86,7 @@ export type PublicPackageDetail = {
   readonly menuItems: readonly PublicPackageMenuItem[];
   readonly additionalInformation?: string;
   readonly isFeatured: boolean;
+  readonly availabilityStatus: PackageAvailabilityStatus;
   readonly managerBusinessInfo: PublicManagerBusinessInfo | null;
 };
 

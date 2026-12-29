@@ -167,20 +167,20 @@ export function PackageEditorPreview({ mode, initial }: PackageEditorPreviewProp
         <div className="grid gap-4 border-t border-line pt-5 sm:grid-cols-2">
           <div className="rounded-xl border border-line bg-[#F8F1E5] p-4">
             <p className="text-xs font-bold uppercase tracking-[0.08em] text-ink-muted">
-              Manager-controlled availabilityStatus
+              Manager-controlled availability
             </p>
-            <p className="mt-2 text-sm text-ink">Pending definition (no value set in demo)</p>
+            <p className="mt-2 text-sm text-ink">Available / Unavailable</p>
             <p className="field-hint mt-1">
-              Allowed values, transitions, and listing effects remain PENDING.
+              Unavailable pauses new booking requests without changing existing bookings.
             </p>
           </div>
           <div className="rounded-xl border border-line bg-[#F8F1E5] p-4">
             <p className="text-xs font-bold uppercase tracking-[0.08em] text-ink-muted">
               Admin-controlled visibility
             </p>
-            <p className="mt-2 text-sm text-ink">Read-only · Pending definition</p>
+            <p className="mt-2 text-sm text-ink">Visible / Hidden (read-only for Managers)</p>
             <p className="field-hint mt-1">
-              Not editable by Catering Managers. Exact values and effects remain PENDING.
+              Hidden packages are excluded from public catalog queries and new bookings.
             </p>
           </div>
         </div>

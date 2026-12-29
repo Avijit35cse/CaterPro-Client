@@ -39,6 +39,11 @@ export function PublicPackageCard({ pkg }: PublicPackageCardProps) {
         <span className="absolute bottom-3 left-3 max-w-[85%] rounded-full border border-white/50 bg-[#F2EADA]/95 px-3 py-1.5 text-[0.6rem] font-bold uppercase tracking-[0.14em] text-[#442E13] shadow-sm backdrop-blur-sm">
           {categoryLabel}
         </span>
+        {pkg.availabilityStatus === "Unavailable" ? (
+          <span className="absolute right-3 top-3 rounded-full border border-[#DE6F6F]/50 bg-[#FBE7E7] px-3 py-1.5 text-[0.6rem] font-bold uppercase tracking-[0.14em] text-[#8F3F3F] shadow-sm">
+            Unavailable
+          </span>
+        ) : null}
       </Link>
 
       <div className="flex min-w-0 flex-1 flex-col px-3 pb-3 pt-5">

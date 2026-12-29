@@ -10,11 +10,13 @@ import { useToast } from "@/components/ui/toast-provider";
 import { createBooking } from "@/lib/customer-client";
 import { describeApiError } from "@/lib/api-client";
 import { formatCatalogPrice } from "@/lib/catalog-client";
+import type { PackageAvailabilityStatus } from "@/lib/domain-types";
 
 type BookingRequestFormProps = {
   readonly packageId: string;
   readonly pricePerPerson: string;
   readonly minimumGuestCount: number;
+  readonly availabilityStatus: PackageAvailabilityStatus;
 };
 
 type FieldErrors = {
@@ -34,6 +36,7 @@ export function BookingRequestForm({
   packageId,
   pricePerPerson,
   minimumGuestCount,
+  availabilityStatus,
 }: BookingRequestFormProps) {
   const router = useRouter();
   const { user, role, isPending } = useAuth();
@@ -56,6 +59,15 @@ export function BookingRequestForm({
 
   if (isPending) {
     return <p className="field-hint mt-5">Checking your session...</p>;
+  }
+
+  if (availabilityStatus !== "Available") {
+    return (
+      <p className="status-note mt-6 text-sm" role="status">
+        This package is currently unavailable for new booking requests. Existing bookings and
+        arranged events are not affected.
+      </p>
+    );
   }
 
   if (!user) {

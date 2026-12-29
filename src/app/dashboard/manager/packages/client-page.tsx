@@ -7,13 +7,18 @@ import { ConfirmationDialog } from "@/components/dashboard/confirmation-dialog";
 import { DashboardPageHeader } from "@/components/dashboard/dashboard-page-header";
 import { DashboardError, DashboardLoading } from "@/components/dashboard/dashboard-states";
 import { DataTable } from "@/components/dashboard/data-table";
+import { StatusBadge } from "@/components/dashboard/status-badge";
 import { SearchIcon } from "@/components/ui/icons";
 import { useToast } from "@/components/ui/toast-provider";
 import { describeApiError, getApi } from "@/lib/api-client";
 import type { PublicCategory } from "@/lib/catalog-client";
 import type { PackageDto } from "@/lib/domain-types";
 import { formatBdt } from "@/lib/format";
-import { deleteManagerPackage, getManagerPackages } from "@/lib/manager-client";
+import {
+  deleteManagerPackage,
+  getManagerPackages,
+  updateManagerPackage,
+} from "@/lib/manager-client";
 import { useApiResource } from "@/lib/use-api-resource";
 
 const PAGE_SIZE = 12;
@@ -38,6 +43,7 @@ export default function ManagerPackagesPage() {
   const [page, setPage] = useState(1);
   const [validationMessage, setValidationMessage] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
 
   const resource = useApiResource<PackageDto[]>(
     () => getManagerPackages({ ...filters, page, limit: PAGE_SIZE }),
@@ -123,12 +129,39 @@ export default function ManagerPackagesPage() {
     }
   }
 
+  async function handleToggleAvailability(pkg: PackageDto) {
+    const nextStatus =
+      pkg.availabilityStatus === "Available" ? "Unavailable" : "Available";
+    setTogglingId(pkg.id);
+    const result = await updateManagerPackage(pkg.id, {
+      availabilityStatus: nextStatus,
+    });
+    setTogglingId(null);
+    if (!result.ok) {
+      showToast({
+        tone: "error",
+        title: "Availability could not be updated",
+        description: describeApiError(result),
+      });
+      return;
+    }
+    showToast({
+      tone: "success",
+      title: nextStatus === "Available" ? "Package marked available" : "Package marked unavailable",
+      description:
+        nextStatus === "Available"
+          ? "New booking requests can be accepted again."
+          : "New booking requests are paused; existing bookings are unchanged.",
+    });
+    await resource.reload();
+  }
+
   return (
     <div className="space-y-8">
       <DashboardPageHeader
         eyebrow="My packages"
         title="Your catering package catalog."
-        description="Ownership-filtered package list. Manager-controlled availabilityStatus and Admin-controlled visibility are separate fields whose allowed values remain PENDING."
+        description="Ownership-filtered package list. You control availability for your own packages; Admin-controlled visibility is shown read-only."
         actions={
           <Link href="/dashboard/manager/packages/new" className="btn-primary w-fit">
             Create package
@@ -241,9 +274,9 @@ export default function ManagerPackagesPage() {
         ) : null}
 
         <p className="field-hint mt-3">
-          Filters are applied by the backend within your own package records. Only supported
-          search, category, and price filters are shown; visibility and availability filters are
-          PENDING and are not invented.
+          Filters are applied by the backend within your own package records. Availability pauses
+          or resumes new booking requests; Admin visibility controls public discoverability and
+          cannot be changed by Managers.
         </p>
       </section>
 
@@ -307,6 +340,32 @@ export default function ManagerPackagesPage() {
                 render: (pkg) => pkg.menuItems.length,
               },
               {
+                key: "availability",
+                header: "Availability",
+                render: (pkg) => (
+                  <div className="space-y-2">
+                    <StatusBadge label={pkg.availabilityStatus} />
+                    <button
+                      type="button"
+                      className="block text-xs font-semibold text-brand hover:underline disabled:cursor-not-allowed disabled:opacity-60"
+                      disabled={togglingId === pkg.id}
+                      onClick={() => void handleToggleAvailability(pkg)}
+                    >
+                      {togglingId === pkg.id
+                        ? "Updating..."
+                        : pkg.availabilityStatus === "Available"
+                          ? "Mark unavailable"
+                          : "Mark available"}
+                    </button>
+                  </div>
+                ),
+              },
+              {
+                key: "visibility",
+                header: "Visibility (Admin)",
+                render: (pkg) => <StatusBadge label={pkg.visibility} />,
+              },
+              {
                 key: "updated",
                 header: "Updated",
                 render: (pkg) => pkg.updatedAt.slice(0, 10),
@@ -367,8 +426,9 @@ export default function ManagerPackagesPage() {
         </div>
 
         <p className="field-hint">
-          No visibility or availability values are invented. Package price changes apply only to
-          future bookings; existing booking snapshots stay immutable.
+          Unavailable or Admin-hidden packages cannot accept new booking requests. Package price
+          changes apply only to future bookings; existing booking snapshots and historical records
+          stay immutable.
         </p>
       </section>
     </div>

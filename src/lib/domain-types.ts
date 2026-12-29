@@ -9,6 +9,8 @@ export type EventProgress =
   | "Completed";
 export type AttemptStatus = "Pending" | "Paid" | "Failed" | "Refunded";
 export type BookingPaymentOutcome = "Awaiting Payment" | "Paid";
+export type PackageAvailabilityStatus = "Available" | "Unavailable";
+export type PackageVisibility = "Visible" | "Hidden";
 export type ReadState = "Unread" | "Read";
 export type UserRole = "Customer" | "Catering Manager" | "Admin";
 export type ManagerAccessStatus = "Pending" | "Approved" | "Rejected";
@@ -243,6 +245,8 @@ export type PackageDto = {
   }[];
   readonly additionalInformation?: string;
   readonly isFeatured?: boolean;
+  readonly availabilityStatus: PackageAvailabilityStatus;
+  readonly visibility: PackageVisibility;
   readonly createdAt: string;
   readonly updatedAt: string;
 };

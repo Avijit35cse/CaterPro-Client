@@ -108,12 +108,16 @@ Role checks are enforced in the UI by the dashboard shell and are backed by Serv
 - Informational menu-item pricing display and explicit clearing of supported optional profile/category/package fields.
 - Floating AI assistant chat interface with event-detail inputs, loading/error states, and package references.
 
+### Package availability and visibility
+
+- Manager-controlled `availabilityStatus`: `Available` or `Unavailable`; legacy packages without the field default to `Available`.
+- Admin-controlled `visibility`: `Visible` or `Hidden`; legacy packages without the field default to `Visible`.
+- Managers can update availability only for their own packages; Admins control visibility. Hidden packages are excluded from public catalog queries and new booking requests. Visible but Unavailable packages remain listed with an Unavailable badge, while new booking requests are rejected. Existing bookings and price snapshots remain unchanged.
+
 ### Pending business-rule features (not implemented as confirmed policy)
 
 These areas are intentionally not implemented because the project business rules mark the underlying decisions as pending. Do not assume they are available:
 
-- **Package availability status** (Manager-controlled `availabilityStatus` values, transitions, and effects).
-- **Package visibility** (Admin-controlled `visibility` values, transitions, and listing/detail/booking effects).
 - **Reported booking issues and fraud/inappropriate-booking handling** (report fields, categories, statuses, permissions, and resolution workflow).
 - **Refund workflows** (eligibility, initiation, approval, processing, and authority). Automatic refunds are not implemented.
 - **Payment attempt expiry and late/second captured payment reconciliation workflows**, including any Admin manual-review case UI. These require approved rules and are not exposed in the Client.

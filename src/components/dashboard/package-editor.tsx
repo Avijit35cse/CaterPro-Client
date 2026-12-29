@@ -8,7 +8,7 @@ import { FormField } from "@/components/ui/form-field";
 import { useToast } from "@/components/ui/toast-provider";
 import { describeApiError, getApi } from "@/lib/api-client";
 import type { PublicCategory } from "@/lib/catalog-client";
-import type { PackageDto } from "@/lib/domain-types";
+import type { PackageAvailabilityStatus, PackageDto } from "@/lib/domain-types";
 import {
   createManagerPackage,
   updateManagerPackage,
@@ -89,6 +89,9 @@ export function PackageEditor({ mode, packageId, initial }: PackageEditorProps) 
   );
   const [additionalInformation, setAdditionalInformation] = useState(
     initial?.additionalInformation ?? "",
+  );
+  const [availabilityStatus, setAvailabilityStatus] = useState<PackageAvailabilityStatus>(
+    initial?.availabilityStatus ?? "Available",
   );
   const [menuItems, setMenuItems] = useState<DraftMenuItem[]>(toDraftItems(initial));
   const [saving, setSaving] = useState(false);
@@ -239,6 +242,7 @@ export function PackageEditor({ mode, packageId, initial }: PackageEditorProps) 
       pricePerPerson: trimmedPrice,
       minimumGuestCount: minimumGuestCountValue,
       menuItems: normalizedMenuPayload,
+      availabilityStatus,
       ...(trimmedAdditionalInformation
         ? { additionalInformation: trimmedAdditionalInformation }
         : clearedExistingAdditionalInformation
@@ -276,8 +280,8 @@ export function PackageEditor({ mode, packageId, initial }: PackageEditorProps) 
             Package details
           </h2>
           <p className="mt-1 text-sm text-ink-muted">
-            Stored under your authenticated Catering Manager account. Visibility and availability
-            fields are PENDING and are not invented here.
+            Stored under your authenticated Catering Manager account. Availability controls new
+            booking requests; package visibility is Admin-controlled and shown read-only.
           </p>
         </div>
 
@@ -366,6 +370,29 @@ export function PackageEditor({ mode, packageId, initial }: PackageEditorProps) 
               onChange={(e) => setMinimumGuestCount(e.target.value)}
             />
           </FormField>
+
+          <FormField
+            id="pkg-availability"
+            label="Availability"
+            hint="Unavailable pauses new booking requests. Existing bookings and totals do not change."
+          >
+            <select
+              id="pkg-availability"
+              className="field-input"
+              value={availabilityStatus}
+              disabled={saving}
+              onChange={(e) => setAvailabilityStatus(e.target.value as PackageAvailabilityStatus)}
+            >
+              <option value="Available">Available — accepting new booking requests</option>
+              <option value="Unavailable">Unavailable — pause new booking requests</option>
+            </select>
+          </FormField>
+
+          <div className="sm:col-span-2 rounded-xl border border-line bg-paper/60 px-4 py-3 text-sm text-ink-muted">
+            <span className="font-semibold text-ink">Visibility (Admin-controlled):</span>{" "}
+            <span>{mode === "edit" ? (initial?.visibility ?? "Visible") : "Visible"}</span>. Only an
+            Admin can hide or show a package; this control is read-only for Catering Managers.
+          </div>
 
           <FormField id="pkg-images" label="Image URLs (one per line)">
             <textarea

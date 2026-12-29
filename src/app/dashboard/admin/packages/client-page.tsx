@@ -18,7 +18,12 @@ import {
   updateAdminPackage,
 } from "@/lib/admin-client";
 import { describeApiError } from "@/lib/api-client";
-import type { CategoryDto, PackageDto, UserSummaryDto } from "@/lib/domain-types";
+import type {
+  CategoryDto,
+  PackageDto,
+  PackageVisibility,
+  UserSummaryDto,
+} from "@/lib/domain-types";
 import { formatBdt } from "@/lib/format";
 import { useApiResource } from "@/lib/use-api-resource";
 
@@ -66,6 +71,7 @@ export default function AdminPackagesClientPage() {
   const [editCategoryId, setEditCategoryId] = useState("");
   const [editAdditional, setEditAdditional] = useState("");
   const [editFeatured, setEditFeatured] = useState(false);
+  const [editVisibility, setEditVisibility] = useState<PackageVisibility>("Visible");
 
   const packages = useApiResource<PackageDto[]>(
     () => getAdminPackages({ ...filters, page, limit: PAGE_SIZE }),
@@ -138,6 +144,7 @@ export default function AdminPackagesClientPage() {
     setEditCategoryId(pkg.categoryId);
     setEditAdditional(pkg.additionalInformation ?? "");
     setEditFeatured(pkg.isFeatured === true);
+    setEditVisibility(pkg.visibility);
   }
 
   function closeEdit() {
@@ -170,6 +177,7 @@ export default function AdminPackagesClientPage() {
     if (editCategoryId !== edit.categoryId) input.categoryId = editCategoryId;
     if (nextAdditional !== currentAdditional) input.additionalInformation = nextAdditional;
     if (editFeatured !== (edit.isFeatured === true)) input.isFeatured = editFeatured;
+    if (editVisibility !== edit.visibility) input.visibility = editVisibility;
 
     if (Object.keys(input).length === 0) {
       showToast({ tone: "info", title: "No changes to save" });
@@ -189,6 +197,36 @@ export default function AdminPackagesClientPage() {
       description: `Updated: ${result.data.updatedFields.join(", ")}.`,
     });
     closeEdit();
+    await packages.reload();
+  }
+
+  async function handleSetVisibility(pkg: PackageDto, next: PackageVisibility) {
+    setBusyId(pkg.id);
+    const result = await updateAdminPackage(pkg.id, { visibility: next });
+    setBusyId(null);
+    if (!result.ok) {
+      showToast({
+        tone: "error",
+        title: "Visibility could not be updated",
+        description: describeApiError(result),
+      });
+      return;
+    }
+    showToast({
+      tone: "success",
+      title: next === "Hidden" ? "Package hidden" : "Package visible",
+      description:
+        next === "Hidden"
+          ? "The package is removed from public listings and cannot receive new bookings. Existing bookings are unchanged."
+          : "The package is publicly discoverable again and may accept bookings when its Manager availability allows it.",
+    });
+    setSelected((current) =>
+      current?.id === pkg.id ? { ...current, visibility: next } : current,
+    );
+    setEdit((current) =>
+      current?.id === pkg.id ? { ...current, visibility: next } : current,
+    );
+    if (edit?.id === pkg.id) setEditVisibility(next);
     await packages.reload();
   }
 
@@ -228,7 +266,7 @@ export default function AdminPackagesClientPage() {
       <DashboardPageHeader
         eyebrow="Package oversight"
         title="Packages across the platform."
-        description="Admin package oversight backed by live catalog data. You can review package details, update supported fields (including featured status), and remove packages that have no historical bookings. Manager-controlled availabilityStatus and Admin-controlled visibility are separate concepts; their values/transitions are not defined by the current API."
+        description="Admin package oversight backed by live catalog data. You can review package details, update supported fields, control Admin visibility, and remove packages that have no historical bookings. Manager-controlled availability is shown read-only."
       />
 
       <section className="surface-card p-5 sm:p-6" aria-labelledby="package-filters-title">
@@ -334,8 +372,8 @@ export default function AdminPackagesClientPage() {
           </p>
         ) : null}
         <p className="field-hint mt-3">
-          Filters use the existing Admin packages API (search, category, manager, and price range).
-          Visibility filters are PENDING and are not shown.
+          Filters use the Admin packages API (search, category, manager, and price range). Hidden
+          packages remain visible in this Admin list so they can be shown again or inspected.
         </p>
       </section>
 
@@ -405,9 +443,28 @@ export default function AdminPackagesClientPage() {
                 />
                 <span>
                   <span className="font-semibold">Featured</span>
-                  <span className="block text-ink-muted">Controls the package&apos;s featured marker (supported by the Admin API). This is not the pending Manager availabilityStatus/Admin visibility field.</span>
+                  <span className="block text-ink-muted">Controls the package&apos;s featured marker. Hidden or unavailable packages are excluded from public featured results.</span>
                 </span>
               </label>
+            </div>
+            <FormField
+              id="edit-package-visibility"
+              label="Visibility"
+              hint="Hidden packages are removed from public listings, search, featured results, and new booking requests. Existing bookings remain accessible."
+            >
+              <select
+                id="edit-package-visibility"
+                className="field-input"
+                value={editVisibility}
+                onChange={(e) => setEditVisibility(e.target.value as PackageVisibility)}
+              >
+                <option value="Visible">Visible — publicly discoverable and bookable when available</option>
+                <option value="Hidden">Hidden — not publicly discoverable or bookable</option>
+              </select>
+            </FormField>
+            <div className="rounded-xl border border-line bg-[#F8F1E5] px-4 py-3 text-sm text-ink-muted">
+              <span className="font-semibold text-ink">Manager availability (read-only):</span>{" "}
+              <StatusBadge label={edit.availabilityStatus} />
             </div>
             <div className="flex flex-wrap gap-3 sm:col-span-2">
               <button type="submit" className="btn-primary w-fit" disabled={busyId === edit.id}>
@@ -452,6 +509,14 @@ export default function AdminPackagesClientPage() {
             <div>
               <dt className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">Featured</dt>
               <dd className="mt-1"><StatusBadge label={selected.isFeatured ? "Featured" : "Not featured"} tone={selected.isFeatured ? "success" : "neutral"} /></dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">Manager availability</dt>
+              <dd className="mt-1"><StatusBadge label={selected.availabilityStatus} /></dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">Admin visibility</dt>
+              <dd className="mt-1"><StatusBadge label={selected.visibility} /></dd>
             </div>
             <div>
               <dt className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">Created / updated</dt>
@@ -552,6 +617,16 @@ export default function AdminPackagesClientPage() {
                 render: (pkg) => <StatusBadge label={pkg.isFeatured ? "Featured" : "No"} tone={pkg.isFeatured ? "success" : "neutral"} />,
               },
               {
+                key: "availability",
+                header: "Availability",
+                render: (pkg) => <StatusBadge label={pkg.availabilityStatus} />,
+              },
+              {
+                key: "visibility",
+                header: "Visibility",
+                render: (pkg) => <StatusBadge label={pkg.visibility} />,
+              },
+              {
                 key: "updated",
                 header: "Updated",
                 render: (pkg) => pkg.updatedAt.slice(0, 10),
@@ -575,6 +650,27 @@ export default function AdminPackagesClientPage() {
                     >
                       Edit
                     </button>
+                    <ConfirmationDialog
+                      triggerLabel={pkg.visibility === "Hidden" ? "Show" : "Hide"}
+                      title={
+                        pkg.visibility === "Hidden"
+                          ? `Show package ${pkg.name}?`
+                          : `Hide package ${pkg.name}?`
+                      }
+                      description={
+                        pkg.visibility === "Hidden"
+                          ? "Showing makes the package publicly discoverable again; Manager availability still controls whether new bookings are accepted."
+                          : "Hiding removes the package from public listings, search, featured results, and new bookings. Existing bookings and history remain unchanged."
+                      }
+                      confirmLabel={pkg.visibility === "Hidden" ? "Confirm show" : "Confirm hide"}
+                      busy={busyId === pkg.id}
+                      onConfirm={() =>
+                        handleSetVisibility(
+                          pkg,
+                          pkg.visibility === "Hidden" ? "Visible" : "Hidden",
+                        )
+                      }
+                    />
                     <ConfirmationDialog
                       triggerLabel="Remove"
                       title={`Remove package ${pkg.name}?`}
@@ -618,7 +714,7 @@ export default function AdminPackagesClientPage() {
           </div>
         </div>
         <p className="field-hint">
-          Admin package creation is not exposed by the current API. Removal is blocked when historical bookings reference a package. Availability/visibility state controls are not shown because their API fields/values are pending.
+          Admin package creation is not exposed by the current API. Removal is blocked when historical bookings reference a package. Visibility is Admin-controlled; availability is Manager-controlled and shown read-only here.
         </p>
       </section>
     </div>

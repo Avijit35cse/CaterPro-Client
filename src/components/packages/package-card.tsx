@@ -30,6 +30,11 @@ export function PackageCard({ pkg }: PackageCardProps) {
         <div className="absolute left-4 top-4 rounded-full border border-[#F2EADA]/50 bg-[#F3AE58] px-3 py-1.5 text-[0.64rem] font-bold uppercase tracking-[0.12em] text-[#442E13] shadow-sm">
           {categoryLabel}
         </div>
+        {pkg.availabilityStatus === "Unavailable" ? (
+          <div className="absolute right-4 top-4 rounded-full border border-[#DE6F6F]/50 bg-[#FBE7E7] px-3 py-1.5 text-[0.64rem] font-bold uppercase tracking-[0.12em] text-[#8F3F3F] shadow-sm">
+            Unavailable
+          </div>
+        ) : null}
       </div>
       <div className="flex flex-1 flex-col p-6">
         <h3 className="font-serif text-[1.65rem] font-normal uppercase leading-tight tracking-[0.02em] text-[#442E13]">

@@ -169,6 +169,7 @@ export default async function PackageDetailPage({ params }: PackageDetailPagePro
                   packageId={pkg.id}
                   pricePerPerson={pkg.pricePerPerson}
                   minimumGuestCount={pkg.minimumGuestCount}
+                  availabilityStatus={pkg.availabilityStatus}
                 />
               </div>
             </div>
