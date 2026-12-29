@@ -115,20 +115,6 @@ export function initiatePayment(
   );
 }
 
-export function verifyPaymentAttempt(
-  attemptId: string,
-): Promise<ApiResult<{
-  attemptId: string;
-  attemptStatus: string;
-  bookingPaymentOutcome: string;
-  verifiedAt?: string;
-}>> {
-  return postApi(
-    `/api/v1/payment-attempts/${encodeURIComponent(attemptId)}/verification`,
-    {},
-  );
-}
-
 export function submitReview(
   bookingId: string,
   input: { readonly rating: number; readonly text?: string },

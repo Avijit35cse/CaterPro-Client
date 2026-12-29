@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { ConfirmationDialog } from "@/components/dashboard/confirmation-dialog";
 import { DashboardError, DashboardLoading } from "@/components/dashboard/dashboard-states";
@@ -19,10 +19,13 @@ import {
   initiatePayment,
   reportBookingIssue,
   submitReview,
-  verifyPaymentAttempt,
 } from "@/lib/customer-client";
-import type { BookingDto, PaymentAttemptDto, PaymentInitiationDto } from "@/lib/domain-types";
+import type { BookingDto, PaymentAttemptDto } from "@/lib/domain-types";
 import { formatBdt } from "@/lib/format";
+import {
+  getSafeStripeCheckoutUrl,
+  resolvePaymentReturnNotice,
+} from "@/lib/payment-flow";
 import { useApiResource } from "@/lib/use-api-resource";
 
 
@@ -40,7 +43,6 @@ function BookingDetailContent({ bookingId }: { readonly bookingId: string }) {
   const searchParams = useSearchParams();
   const paymentReturn = searchParams.get("payment");
   const [pendingAction, setPendingAction] = useState<string | null>(null);
-  const [checkout, setCheckout] = useState<PaymentInitiationDto | null>(null);
   const [rating, setRating] = useState("5");
   const [reviewText, setReviewText] = useState("");
   const [issueDescription, setIssueDescription] = useState("");
@@ -56,6 +58,23 @@ function BookingDetailContent({ bookingId }: { readonly bookingId: string }) {
     isCustomer,
   );
 
+  const reloadBooking = bookingResource.reload;
+  const reloadAttempts = attemptsResource.reload;
+  const shouldPollReturnedPayment =
+    isCustomer &&
+    paymentReturn === "returned" &&
+    bookingResource.data?.bookingPaymentOutcome !== "Paid";
+
+  useEffect(() => {
+    if (!shouldPollReturnedPayment) return;
+
+    const timer = window.setInterval(() => {
+      void Promise.all([reloadBooking(), reloadAttempts()]);
+    }, 4000);
+
+    return () => window.clearInterval(timer);
+  }, [shouldPollReturnedPayment, reloadBooking, reloadAttempts]);
+
   if (!isCustomer) return <DashboardLoading label="Confirming your role..." />;
   if (bookingResource.loading) return <DashboardLoading label="Loading booking..." />;
   if (bookingResource.error) {
@@ -69,6 +88,10 @@ function BookingDetailContent({ bookingId }: { readonly bookingId: string }) {
     booking.bookingStatus === "Confirmed" &&
     booking.eventProgress === "Completed" &&
     booking.bookingPaymentOutcome !== "Paid";
+  const paymentNotice = resolvePaymentReturnNotice(
+    paymentReturn,
+    booking.bookingPaymentOutcome,
+  );
 
   async function handleCancel() {
     setPendingAction("cancel");
@@ -90,34 +113,25 @@ function BookingDetailContent({ bookingId }: { readonly bookingId: string }) {
       showToast({ tone: "error", title: "Payment could not start", description: describeApiError(result) });
       return;
     }
-    setCheckout(result.data);
-    showToast({
-      tone: "info",
-      title: "Payment attempt created",
-      description: "Complete the SSLCommerz checkout, then verify with the backend.",
-    });
-    await attemptsResource.reload();
-  }
 
-  async function handleVerifyPayment(attemptId: string) {
-    setPendingAction("verify");
-    const result = await verifyPaymentAttempt(attemptId);
-    setPendingAction(null);
-    if (!result.ok) {
-      showToast({ tone: "error", title: "Verification failed", description: describeApiError(result) });
+    const checkoutUrl = getSafeStripeCheckoutUrl(
+      result.data.paymentFlowDescriptor.checkoutUrl,
+    );
+    if (!checkoutUrl) {
+      showToast({
+        tone: "error",
+        title: "Invalid checkout link",
+        description: "The server did not return a trusted Stripe Checkout URL.",
+      });
       return;
     }
-    if (result.data.attemptStatus === "Paid") {
-      showToast({ tone: "success", title: "Payment verified by backend" });
-      setCheckout(null);
-    } else {
-      showToast({
-        tone: "info",
-        title: "Not paid yet",
-        description: `Attempt status is ${result.data.attemptStatus}.`,
-      });
-    }
-    await Promise.all([bookingResource.reload(), attemptsResource.reload()]);
+
+    showToast({
+      tone: "info",
+      title: "Redirecting to Stripe Checkout",
+      description: "Complete payment on Stripe; your booking updates after backend confirmation.",
+    });
+    window.location.assign(checkoutUrl);
   }
 
   async function handleReportIssue(event: FormEvent<HTMLFormElement>) {
@@ -186,35 +200,17 @@ function BookingDetailContent({ bookingId }: { readonly bookingId: string }) {
         </Link>
       </div>
 
-      {paymentReturn === "returned" && (
+      {paymentNotice && (
         <div className="status-note flex gap-3" role="status">
-          <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
-          <p>
-            You returned from SSLCommerz. A redirect alone never marks a payment
-            as paid; the backend validates the transaction with SSLCommerz before
-            recording success.
-          </p>
-        </div>
-      )}
-      {paymentReturn === "failed" && (
-        <div className="status-note flex gap-3" role="status">
-          <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-ink-muted" />
-          <p>The SSLCommerz payment was not completed. You can start a new attempt.</p>
-        </div>
-      )}
-      {paymentReturn === "cancelled" && (
-        <div className="status-note flex gap-3" role="status">
-          <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-ink-muted" />
-          <p>SSLCommerz checkout was cancelled. No payment was recorded.</p>
-        </div>
-      )}
-      {paymentReturn === "review" && (
-        <div className="status-note flex gap-3" role="status">
-          <InfoIcon className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
-          <p>
-            The transaction requires provider risk review and has not been settled.
-            Contact support if the status does not update.
-          </p>
+          <InfoIcon
+            className={`mt-0.5 h-5 w-5 shrink-0 ${
+              paymentNotice.tone === "success" ? "text-brand" : "text-ink-muted"
+            }`}
+          />
+          <div>
+            <p className="font-semibold text-ink">{paymentNotice.title}</p>
+            <p className="mt-1">{paymentNotice.message}</p>
+          </div>
         </div>
       )}
 
@@ -326,38 +322,6 @@ function BookingDetailContent({ bookingId }: { readonly bookingId: string }) {
                 </ul>
               </div>
             )}
-          </div>
-        </section>
-      )}
-
-      {checkout && (
-        <section className="surface-card p-6 sm:p-7" aria-labelledby="checkout-title">
-          <h2 id="checkout-title" className="font-serif text-2xl text-ink">
-            SSLCommerz checkout ready
-          </h2>
-          <p className="mt-2 text-sm text-ink-muted">
-            Attempt {checkout.internalTransactionId} · Amount {formatBdt(Number(checkout.amount) || 0)}{" "}
-            {checkout.currency} · Session {checkout.paymentFlowDescriptor.providerSessionId}
-          </p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            {checkout.paymentFlowDescriptor.checkoutUrl && (
-              <a
-                href={checkout.paymentFlowDescriptor.checkoutUrl}
-                className="btn-primary w-fit"
-                rel="noopener noreferrer"
-              >
-                Continue to SSLCommerz
-              </a>
-            )}
-            <button
-              type="button"
-              className="btn-secondary"
-              disabled={pendingAction === "verify"}
-              onClick={() => void handleVerifyPayment(checkout.attemptId)}
-            >
-              {pendingAction === "verify" && <SpinnerIcon className="h-4 w-4 animate-spin" />}
-              Verify with backend
-            </button>
           </div>
         </section>
       )}
@@ -513,25 +477,6 @@ function BookingDetailContent({ bookingId }: { readonly bookingId: string }) {
                     : attempt.failedAt
                       ? `Failed ${attempt.failedAt.slice(0, 16).replace("T", " ")}`
                       : "Pending",
-              },
-              {
-                key: "verify",
-                header: "Backend verification",
-                render: (attempt) =>
-                  attempt.attemptStatus === "Pending" && isCustomer ? (
-                    <button
-                      type="button"
-                      className="font-semibold text-brand hover:underline"
-                      disabled={pendingAction === "verify"}
-                      onClick={() => void handleVerifyPayment(attempt.id)}
-                    >
-                      Verify with backend
-                    </button>
-                  ) : (
-                    <span className="text-xs text-ink-muted">
-                      {attempt.verifiedAt ? `Verified ${attempt.verifiedAt.slice(0, 10)}` : "N/A"}
-                    </span>
-                  ),
               },
             ]}
           />

@@ -37,7 +37,7 @@ const REASONS = [
   {
     title: "Backend-verified online payments",
     description:
-      "Online payments use SSLCommerz and become available only after the event is marked Completed, with successful payment verified server-side.",
+      "Online card payments use Stripe Checkout and become available only after the event is marked Completed, with successful payment verified server-side.",
   },
 ];
 

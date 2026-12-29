@@ -153,11 +153,6 @@ function TransactionDetails({ attempt }: { readonly attempt: PaymentAttemptDto }
             value={optionalText(attempt.providerTransactionId)}
             mono
           />
-          <DetailItem
-            label="Provider validation ID"
-            value={optionalText(attempt.providerValidationId)}
-            mono
-          />
         </dl>
       </section>
 

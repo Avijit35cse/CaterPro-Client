@@ -92,7 +92,6 @@ export type PaymentAttemptDto = {
   readonly provider: string;
   readonly providerSessionId?: string;
   readonly providerTransactionId?: string;
-  readonly providerValidationId?: string;
   readonly paymentMethod?: string;
   readonly attemptStatus: AttemptStatus;
   readonly initiatedAt: string;

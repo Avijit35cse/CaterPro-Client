@@ -56,7 +56,7 @@ export default function AdminDashboardClientPage() {
       <DashboardPageHeader
         eyebrow="Platform overview"
         title="Platform-wide activity at a glance."
-        description="Revenue Received counts only backend-verified SSLCommerz payments. Failed attempts and completed bookings awaiting payment are tracked separately."
+        description="Revenue Received counts only backend-verified Stripe payments. Failed attempts and completed bookings awaiting payment are tracked separately."
         actions={
           <Link href="/dashboard/admin/bookings" className="btn-primary w-fit">
             View bookings

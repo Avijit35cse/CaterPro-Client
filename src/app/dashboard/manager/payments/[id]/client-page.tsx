@@ -203,11 +203,6 @@ function TransactionDetails({
             value={optionalText(attempt.providerTransactionId)}
             mono
           />
-          <DetailItem
-            label="Provider validation ID"
-            value={optionalText(attempt.providerValidationId)}
-            mono
-          />
         </dl>
 
         <div className="mt-6">

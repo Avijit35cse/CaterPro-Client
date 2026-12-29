@@ -610,7 +610,7 @@ export default function AdminBookingsClientPage() {
           <DashboardError message={attempts.error} onRetry={() => void attempts.reload()} />
         ) : (
           <DataTable
-            caption="Payment attempts through SSLCommerz"
+            caption="Payment attempts through Stripe Checkout"
             getRowKey={(attempt) => attempt.id}
             rows={attempts.data ?? []}
             empty="No payment attempts have been recorded."
@@ -632,7 +632,7 @@ export default function AdminBookingsClientPage() {
               },
               {
                 key: "provider",
-                header: "SSLCommerz transaction ID",
+                header: "Provider transaction ID",
                 render: (a) => a.providerTransactionId ?? "Not available",
               },
               { key: "date", header: "Created", render: (a) => a.createdAt.slice(0, 10) },

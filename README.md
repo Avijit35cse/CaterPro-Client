@@ -24,7 +24,7 @@ These are the configured production endpoints referenced by the project. Deploym
 Notes:
 
 - No third-party UI component library (for example HeroUI, DaisyUI, or ShadCN) or animation library (for example Framer Motion/Motion) is listed in `package.json`. UI components and styles are implemented in this repository with Tailwind CSS and custom CSS animations.
-- `package.json` currently defines no `test` script. The available scripts are `dev`, `build`, `start`, and `lint`.
+- The repository includes a lightweight Node test script (`npm test`) covering auth/profile state, testimonial presentation, and Stripe payment-return/checkout-URL behavior. Component and browser E2E suites are not configured.
 
 ## User roles
 
@@ -78,9 +78,13 @@ Role checks are enforced in the UI by the dashboard shell and are backed by Serv
 
 ### Payment features (frontend)
 
-- SSLCommerz payment initiation is triggered from the Customer booking detail page only when the booking is eligible.
+- Stripe Checkout payment initiation is triggered from the Customer booking detail page only when the booking is eligible.
+- The Client requests a payment attempt from the Server, validates that the returned URL is an HTTPS Stripe-hosted URL, and redirects the Customer to Stripe Checkout.
+- Stripe returns the Customer to the booking detail page with a success or cancel indicator; the Server validates return URLs before creating a Pending attempt (HTTPS required in production/non-local origins; localhost HTTP allowed only for non-production Stripe Test Mode). The Client refreshes backend booking/payment state and never marks a payment or booking as paid from the return URL or query parameters.
+- While a paid webhook is still pending, the booking detail shows a safe Pending confirmation state and polls backend state; only the Server-verified payment outcome produces a Paid success message.
 - The UI displays payment attempts, statuses (`Pending`, `Paid`, `Failed`, `Refunded` as supported display values), amounts, identifiers, verification metadata, and payment outcome history.
-- The frontend never marks a payment or booking as paid; payment status comes from Server-side verification.
+- Historical SSLCommerz payment attempts remain readable in Customer/Manager/Admin history; no SSLCommerz checkout or verification flow is active.
+- The frontend never marks a payment or booking as paid; payment status comes from Server-side webhook verification.
 - Customer, Manager, and Admin transaction views are read-only. No refund, dispute, manual settlement, or payment-status override action is available in this Client.
 
 ### AI features
@@ -122,12 +126,12 @@ These areas are intentionally not implemented because the project business rules
 
 - **Issue resolution actions beyond internal review notes** (categories, statuses, scoring, automated detection/action, booking cancellation/rejection exceptions, account penalties, and escalation/SLA rules). Customers may report a free-text issue for their own booking, and Admins may list reports and append internal handling notes without changing booking or payment records.
 - **Refund workflows** (eligibility, initiation, approval, processing, and authority). Automatic refunds are not implemented.
-- **Payment attempt expiry and late/second captured payment reconciliation workflows**, including any Admin manual-review case UI. These require approved rules and are not exposed in the Client.
+- **Payment attempt expiry, async payment events, disputes, and late/second captured payment reconciliation workflows**, including any Admin manual-review case UI. These require approved rules and are not exposed in the Client. The initial Client flow supports Stripe Checkout card payments whose settlement is confirmed by the `checkout.session.completed` webhook only when Stripe reports `payment_status: "paid"`.
 - **Quotation/negotiation workflows** (the confirmed model uses fixed-price packages with no quotation, negotiation, advance, or partial payment workflow).
 - **Review editing/deletion and non-publication moderation states** (reviews are private by default and published only through explicit Admin publication; no Pending/Rejected/Approved review workflow, rating aggregation, or ranking is defined).
 - **Full manager deactivation/session effect policy** beyond Server access checks; confirm approved behavior before relying on it.
 
-Known current UI limitations (not business-rule decisions): Admin package editing covers moderation fields in the UI and does not expose package image or menu-item editing; no dedicated unauthorized page or custom Next.js error boundary is present; the Client has no test script.
+Known current UI limitations (not business-rule decisions): Admin package editing covers moderation fields in the UI and does not expose package image or menu-item editing; no dedicated unauthorized page or custom Next.js error boundary is present.
 
 ## Architecture and repository responsibilities
 
@@ -192,9 +196,8 @@ Open the local URL printed by Next.js. To exercise authenticated flows, the Serv
 | `npm run build` | Create a production build (`next build`). |
 | `npm run start` | Serve the production build (`next start`). |
 | `npm run lint` | Run ESLint (`eslint`). |
+| `npm test` | Run lightweight Node tests for auth/profile state, testimonials, and Stripe payment return/redirect helpers. |
 | `npx tsc --noEmit` | Optional TypeScript verification (no build output). |
-
-There is currently no `npm test` script in this repository.
 
 ## Environment variables (names and purposes only)
 
@@ -220,8 +223,8 @@ Important connection rules:
 
 - Browser requests stay same-origin under the Client `/api/*` path and are proxied to the Server; keep `NEXT_PUBLIC_API_URL` set to the public Client origin, not the Server origin.
 - Server-side public catalog requests use `API_PROXY_TARGET`; if it is omitted in a hosted environment, the default points at localhost and server-rendered catalog data will fail to load.
-- The Server's `CLIENT_URL` must match the public Client origin so Better Auth cookies/callbacks, CORS, and payment redirects align with the deployed Client.
-- The Server's `BETTER_AUTH_URL` and payment callback base URL must point at the public Server origin; do not route SSLCommerz callbacks through the Client proxy.
+- The Server's `CLIENT_URL` must match the public Client origin so Better Auth cookies/callbacks, CORS, and Stripe success/cancel return URLs align with the deployed Client. Production requires an HTTPS `CLIENT_URL`.
+- The Server's `BETTER_AUTH_URL` and Stripe webhook endpoint (`POST /api/v1/webhooks/stripe`) must use the public Server origin; do not route Stripe webhooks through the Client proxy.
 
 ## Deployment configuration (requires dashboard verification)
 
@@ -242,16 +245,14 @@ Verify all of these in the Render dashboard (names and purposes; no values recor
 |---|---|---|
 | `PORT` | Optional | HTTP listening port; Server defaults to 5000 when omitted. |
 | `MONGODB_URI` | Yes | MongoDB connection string; the Server uses database name `CaterPro`. Use a replica-set-capable deployment for payment transactions. |
-| `NODE_ENV` | Optional | Present in `.env.example`; currently not read by `src/config/env.ts` (standard runtime variable; verify whether the host sets it independently). |
+| `NODE_ENV` | Optional | Read by `src/config/env.ts`; defaults to `development`. Production disables HTTP localhost Stripe return URLs. |
 | `BETTER_AUTH_SECRET` | Yes | Random secret of at least 32 characters for Better Auth. |
 | `BETTER_AUTH_URL` | Yes | Public Server origin; used as Better Auth/JWT issuer and audience and direct JWKS origin. |
 | `CLIENT_URL` | Yes | Public Client origin; used for Better Auth `baseURL`/trusted origin, CORS, and payment redirect URLs. |
 | `GOOGLE_CLIENT_ID` | Optional | Enables Google OAuth when present with the secret. |
 | `GOOGLE_CLIENT_SECRET` | Optional | Google OAuth client secret. |
-| `SSLCOMMERZ_STORE_ID` | Optional (required for payments) | SSLCommerz store identifier. |
-| `SSLCOMMERZ_STORE_PASSWORD` | Optional (required for payments) | SSLCommerz store password. |
-| `SSLCOMMERZ_IS_LIVE` | Optional | `false` (default, sandbox) or `true` (live) SSLCommerz mode. |
-| `SSLCOMMERZ_CALLBACK_BASE_URL` | Optional (recommended for live) | Public HTTPS Server origin reachable by SSLCommerz for callback/IPN requests; defaults to `BETTER_AUTH_URL` when omitted. Must not be localhost for live payments and must not point at the Client proxy. |
+| `STRIPE_SECRET_KEY` | Optional (required for payments) | Stripe Test Mode server-side secret key only (`sk_test_...`/`rk_test_...`). Live key prefixes are rejected during this phase; never expose to the Client or commit. |
+| `STRIPE_WEBHOOK_SECRET` | Optional (required for webhooks) | Stripe webhook signing secret for `POST /api/v1/webhooks/stripe`; verify against the deployed endpoint in Stripe Dashboard. |
 | `GEMINI_API_KEY` | Optional | Gemini API key for CaterPro Assistant; server-side only. |
 | `IMGBB_API_KEY` | Required for category image uploads | ImgBB API key used by the Admin category image upload endpoint; server-side only. Upload returns a configuration error when absent. |
 
@@ -259,11 +260,12 @@ Verify all of these in the Render dashboard (names and purposes; no values recor
 
 - `NEXT_PUBLIC_API_URL` (Client) = `CLIENT_URL` (Server) = the public **Client** origin served by Vercel.
 - `API_PROXY_TARGET` (Client) = `BETTER_AUTH_URL` (Server) = the public **Server** origin served by Render.
-- `SSLCOMMERZ_CALLBACK_BASE_URL` (Server) must be the public **Server** origin (HTTPS, reachable by SSLCommerz), not the Client origin.
+- Stripe webhook target is the public **Server** origin: `POST https://caterpro-server-6nlg.onrender.com/api/v1/webhooks/stripe` (documented deployment target, not verified in dashboards here). The matching signing secret must be set as `STRIPE_WEBHOOK_SECRET` on Render.
 - `NEXT_PUBLIC_API_URL` must not be set to the Server origin, and `API_PROXY_TARGET` must not be prefixed with `NEXT_PUBLIC_`.
+- No Stripe secret key or webhook secret belongs in the Client repository or any `NEXT_PUBLIC_*` variable.
 
 **Verification status:** configuration items above require confirmation in the Vercel and Render dashboards before claiming a working deployment. This repository documentation does not assert that those settings are currently correct or that production flows have been tested.
 
 ## Related repository
 
-- **Server:** Express + TypeScript + MongoDB API, Better Auth/JWT verification, SSLCommerz integration, Gemini AI grounding, ImgBB upload handling, rate limits, and business-rule validation. See the Server repository README for API modules, Server environment variables, and operational notes.
+- **Server:** Express + TypeScript + MongoDB API, Better Auth/JWT verification, Stripe Checkout integration, Gemini AI grounding, ImgBB upload handling, rate limits, and business-rule validation. See the Server repository README for API modules, Server environment variables, and operational notes.
