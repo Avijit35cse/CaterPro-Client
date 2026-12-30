@@ -18,12 +18,14 @@ These are the configured production endpoints referenced by the project. Deploym
 | Framework | `next` 16.5.3 (App Router), `react` 19.3.1, `react-dom` 19.3.1 |
 | Language | TypeScript 5 (`typescript`), with `strict` mode enabled in `tsconfig.json` |
 | Styling | Tailwind CSS 4.3.3 (`tailwindcss`), `@tailwindcss/turbopack` 4.3.3 |
+| Animation | `motion` ^15.0.3 (`motion/react`, with reduced-motion support in animated stat transitions) |
 | Authentication client | Better Auth `better-auth` ^1.7.31 |
 | Lint tooling | ESLint ^10, `eslint-config-next` 16.5.3, TypeScript ESLint support via the Next.js ESLint config |
 
 Notes:
 
-- No third-party UI component library (for example HeroUI, DaisyUI, or ShadCN) or animation library (for example Framer Motion/Motion) is listed in `package.json`. UI components and styles are implemented in this repository with Tailwind CSS and custom CSS animations.
+- No third-party UI component library (for example HeroUI, DaisyUI, or ShadCN) is listed in `package.json`. UI components and styles are implemented in this repository with Tailwind CSS and custom CSS animations.
+- `motion` ^15.0.3 (`motion/react`) is included for animated stat reveal transitions and respects the user's reduced-motion preference.
 - The repository includes a lightweight Node test script (`npm test`) covering auth/profile state, testimonial presentation, dashboard route constants, and Stripe payment-return/checkout-URL behavior. Component and browser E2E suites are not configured.
 
 ## User roles
@@ -59,6 +61,7 @@ Role checks are enforced in the UI by the dashboard shell, which sends unauthent
   - total package count display,
   - clear-filters action.
 - `/packages/[id]` displays package name, description, images, category, fixed price per person, minimum guest count, complete embedded menu items (name, description, food category, optional image, optional informational item price), additional information, manager business information, and the “Book This Package” booking form.
+- Local package image overrides are implemented in `src/lib/package-images.ts`: known legacy package image URLs for 12 catalog packages resolve to local WebP assets under `public/images/`. Overrides apply only while a package still has its known legacy URL, so a later Manager/Admin image update takes effect; database records are not rewritten by this Client mapping.
 - Menu-item prices are **informational only** and are never summed into the fixed package price. Booking totals are calculated by the Server from the package price snapshot and guest count.
 
 ### Booking workflow
@@ -74,7 +77,7 @@ Role checks are enforced in the UI by the dashboard shell, which sends unauthent
 
 - **Customer dashboard:** summary metrics, recent bookings, explore packages, bookings, booking details, payment attempts/history, reviews, notifications, and profile (name, contact number, address, profile image URL).
 - **Catering Manager dashboard:** summary metrics, own packages (CRUD with embedded menu items), bookings, events, payments overview/detail, and personal/business profile. Package deletion is blocked by the Server when historical bookings exist.
-- **Admin dashboard:** platform metrics, manager booking totals, charts, popular packages, customers and customer details, managers and manager details, user role management, manager-access request decisions, manager activation toggles, category CRUD with optional ImgBB image upload, package oversight, booking search/filter/pagination and details, reported booking-issue review with append-only internal handling notes, review moderation with explicit testimonial publish/unpublish, and read-only transaction monitoring with filters and details.
+- **Admin dashboard:** platform metrics, manager booking totals, charts, popular packages, customers and customer details, managers and manager details, user role management, manager-access request decisions, manager activation toggles, category CRUD with optional ImgBB image upload, package oversight with image and embedded menu-item editing, booking search/filter/pagination and details, reported booking-issue tracking (`Open` / `Resolved`) with append-only status history and internal handling notes, review moderation with explicit testimonial publish/unpublish, and read-only transaction monitoring with filters, details, and Admin-authorized customer identity when available.
 
 ### Payment features (frontend)
 
@@ -85,7 +88,7 @@ Role checks are enforced in the UI by the dashboard shell, which sends unauthent
 - The UI displays payment attempts, statuses (`Pending`, `Paid`, `Failed`, `Refunded` as supported display values), amounts, identifiers, verification metadata, and payment outcome history.
 - Historical SSLCommerz payment attempts remain readable in Customer/Manager/Admin history; no SSLCommerz checkout or verification flow is active.
 - The frontend never marks a payment or booking as paid; payment status comes from Server-side webhook verification.
-- Customer, Manager, and Admin transaction views are read-only. No refund, dispute, manual settlement, or payment-status override action is available in this Client.
+- Customer, Manager, and Admin transaction views are read-only. Admin transaction list/detail views display customer name/email when supplied by the Admin payment-attempt DTO. No refund, dispute, manual settlement, or payment-status override action is available in this Client.
 
 ### AI features
 
@@ -111,8 +114,12 @@ Role checks are enforced in the UI by the dashboard shell, which sends unauthent
 - Public catalog browsing, backend-driven search/filter/sort/pagination, package details, and booking request submission.
 - Customer, Catering Manager, and Admin dashboards, profiles, bookings, payments views, reviews, notifications, categories, manager approval/role controls, and read-only transaction monitoring.
 - Admin category image upload through the Server ImgBB endpoint.
+- Admin package editing for package images and embedded menu items, plus Manager/Admin package image previews and local package image overrides for known legacy URLs.
+- Admin Open/Resolved booking-issue tracking with append-only status history and internal handling notes; issue state does not change booking or payment records.
 - Informational menu-item pricing display and explicit clearing of supported optional profile/category/package fields.
 - Floating AI assistant chat interface with event-detail inputs, loading/error states, and package references.
+- Custom Next.js App Router error boundary (`src/app/error.tsx`) with retry/reset and return-home actions.
+- Motion-based animated stat transitions that respect reduced-motion preferences.
 
 ### Package availability and visibility
 
@@ -124,14 +131,14 @@ Role checks are enforced in the UI by the dashboard shell, which sends unauthent
 
 These areas are intentionally not implemented because the project business rules mark the underlying decisions as pending. Do not assume they are available:
 
-- **Issue resolution actions beyond internal review notes** (categories, statuses, scoring, automated detection/action, booking cancellation/rejection exceptions, account penalties, and escalation/SLA rules). Customers may report a free-text issue for their own booking, and Admins may list reports and append internal handling notes without changing booking or payment records.
+- **Booking-issue resolution actions beyond `Open`/`Resolved` tracking and internal handling notes** (categories, scoring, automated detection/action, booking cancellation/rejection exceptions, account penalties, and escalation/SLA rules). Customers may report a free-text issue for their own booking, and Admins may list/filter reports, track each issue as `Open` or `Resolved` with append-only status history, and append internal handling notes without changing booking or payment records.
 - **Refund workflows** (eligibility, initiation, approval, processing, and authority). Automatic refunds are not implemented.
-- **Payment attempt expiry, async payment events, disputes, and late/second captured payment reconciliation workflows**, including any Admin manual-review case UI. These require approved rules and are not exposed in the Client. The initial Client flow supports Stripe Checkout card payments whose settlement is confirmed by the `checkout.session.completed` webhook only when Stripe reports `payment_status: "paid"`.
+- **Dispute workflows, late/second captured payment reconciliation, and Admin manual-review case UI.** The Server handles signed Stripe `checkout.session.expired` and `checkout.session.async_payment_failed` events and pending-session reconciliation; the Client does not expose an Admin manual-review, dispute, or late-capture UI. The Client supports Stripe Checkout initiation and displays backend-verified outcomes; settlement is confirmed by the Server from signed Stripe webhooks. Disputes and late/second captured payment handling require separately approved rules and are not implemented.
 - **Quotation/negotiation workflows** (the confirmed model uses fixed-price packages with no quotation, negotiation, advance, or partial payment workflow).
 - **Review editing/deletion and non-publication moderation states** (reviews are private by default and published only through explicit Admin publication; no Pending/Rejected/Approved review workflow, rating aggregation, or ranking is defined).
 - **Full manager deactivation/session effect policy** beyond Server access checks; confirm approved behavior before relying on it.
 
-Known current UI limitations (not business-rule decisions): Admin package editing covers moderation fields in the UI and does not expose package image or menu-item editing; no custom Next.js error boundary is present.
+Known current UI limitations (not business-rule decisions): social profile links are currently coming-soon placeholders rather than configured external links; the page provides direct email, phone, and WhatsApp contact links instead.
 
 ## Architecture and repository responsibilities
 
@@ -146,7 +153,7 @@ src/
       customer/        Customer workspace routes
       manager/         Catering Manager workspace routes
       admin/           Admin workspace routes
-    layout.tsx, not-found.tsx
+    layout.tsx, error.tsx, not-found.tsx
   components/
     auth/              Auth provider, login/register forms, Google button
     dashboard/         Dashboard shell, tables, dialogs, editors, profile form
@@ -160,7 +167,9 @@ src/
     customer-client.ts Customer API calls
     manager-client.ts  Manager API calls
     admin-client.ts    Admin API calls
+    contact-info.ts    Shared public contact details and links
     domain-types.ts    Shared client-side DTO types
+    package-images.ts  Legacy package image URL to local WebP override map
     dashboard-nav.ts   Role-specific navigation configuration
     use-api-resource.ts Resource loading hook
 ```
