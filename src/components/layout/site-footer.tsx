@@ -1,6 +1,15 @@
 import Link from "next/link";
+import { CONTACT_INFO, CONTACT_LINKS } from "@/lib/contact-info";
 import { PUBLIC_NAV_ITEMS } from "@/lib/site-data";
-import { LocationIcon, MailIcon, PhoneIcon } from "@/components/ui/icons";
+import {
+  FacebookIcon,
+  InstagramIcon,
+  LocationIcon,
+  MailIcon,
+  PhoneIcon,
+  WhatsAppIcon,
+  XSocialIcon,
+} from "@/components/ui/icons";
 import { BrandMark } from "./brand-mark";
 
 const QUICK_LINKS = [
@@ -26,8 +35,24 @@ export function SiteFooter() {
               booking and event details in one marketplace experience.
             </p>
             <div className="mt-7 h-px w-16 bg-[#F3AE58]" aria-hidden="true" />
-            <p className="mt-5 text-[0.66rem] font-semibold uppercase tracking-[0.2em] text-[#F2EADA]/48">
-              Social links to be published
+            <div className="mt-5 flex items-center gap-2.5" aria-label="Social channels coming soon">
+              {[
+                { label: "Facebook", Icon: FacebookIcon },
+                { label: "Instagram", Icon: InstagramIcon },
+                { label: "X", Icon: XSocialIcon },
+              ].map(({ label, Icon }) => (
+                <span
+                  key={label}
+                  title={`${label} - profile coming soon`}
+                  aria-hidden="true"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#DBD4C2]/25 bg-white/[0.04] text-[#F3AE58]/85"
+                >
+                  <Icon className="h-4 w-4" />
+                </span>
+              ))}
+            </div>
+            <p className="mt-3 text-xs leading-5 text-[#F2EADA]/45">
+              Social profiles coming soon
             </p>
           </div>
 
@@ -58,21 +83,45 @@ export function SiteFooter() {
                 <MailIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#F3AE58]" />
                 <span className="min-w-0">
                   <span className="block font-medium text-[#F2EADA]">Email</span>
-                  <span className="mt-1 block leading-6">Contact details will be published here.</span>
+                  <a
+                    href={CONTACT_LINKS.email}
+                    className="mt-1 block break-all leading-6 text-[#F2EADA]/75 transition-colors hover:text-[#F3AE58]"
+                  >
+                    {CONTACT_INFO.email}
+                  </a>
                 </span>
               </li>
               <li className="flex gap-3">
                 <PhoneIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#F3AE58]" />
                 <span className="min-w-0">
                   <span className="block font-medium text-[#F2EADA]">Phone</span>
-                  <span className="mt-1 block leading-6">Phone number will be published here.</span>
+                  <a
+                    href={CONTACT_LINKS.phone}
+                    className="mt-1 block leading-6 text-[#F2EADA]/75 transition-colors hover:text-[#F3AE58]"
+                  >
+                    {CONTACT_INFO.phone}
+                  </a>
+                </span>
+              </li>
+              <li className="flex gap-3">
+                <WhatsAppIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#F3AE58]" />
+                <span className="min-w-0">
+                  <span className="block font-medium text-[#F2EADA]">WhatsApp</span>
+                  <a
+                    href={CONTACT_LINKS.whatsapp}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1 block leading-6 text-[#F2EADA]/75 transition-colors hover:text-[#F3AE58]"
+                  >
+                    {CONTACT_INFO.whatsapp}
+                  </a>
                 </span>
               </li>
               <li className="flex gap-3">
                 <LocationIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#F3AE58]" />
                 <span className="min-w-0">
-                  <span className="block font-medium text-[#F2EADA]">Location</span>
-                  <span className="mt-1 block leading-6">Service area details will be published here.</span>
+                  <span className="block font-medium text-[#F2EADA]">Address</span>
+                  <span className="mt-1 block leading-6">{CONTACT_INFO.address}</span>
                 </span>
               </li>
             </ul>
