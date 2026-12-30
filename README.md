@@ -1,280 +1,343 @@
-# CaterPro — Client
+<p align="center">
+  <img src="public/images/caterpro-logo-refined.png" alt="CaterPro logo" width="120" />
+</p>
 
-CaterPro is a catering marketplace that connects customers with approved catering businesses. This repository contains the Next.js App Router frontend for CaterPro, providing public package discovery, authentication, role-based dashboards, booking management, payment flows, and the floating CaterPro Assistant chat interface.
+<h1 align="center">CaterPro — Client</h1>
 
-> **Documentation scope:** This README describes the repository implementation. Production runtime behavior and hosting-provider settings (Vercel/Render dashboards, authentication, payments, AI responses) have not been verified by this document and must be verified independently. Features that depend on unconfirmed business rules are listed separately under [Pending business-rule features](#pending-business-rule-features).
+<p align="center">
+  <strong>A premium catering marketplace experience for customers, catering managers and administrators.</strong><br/>
+  Discover packages, request catering, track events, manage bookings and complete payments from one polished workspace.
+</p>
 
-## Production URLs
+<p align="center">
+  <img src="https://img.shields.io/badge/Next.js-16.5.3-442E13?style=for-the-badge&logo=nextdotjs&logoColor=F3AE58" alt="Next.js 16.5.3" />
+  <img src="https://img.shields.io/badge/React-19.3.1-442E13?style=for-the-badge&logo=react&logoColor=F3AE58" alt="React 19.3.1" />
+  <img src="https://img.shields.io/badge/TypeScript-5-442E13?style=for-the-badge&logo=typescript&logoColor=F3AE58" alt="TypeScript 5" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-4.3.3-442E13?style=for-the-badge&logo=tailwindcss&logoColor=F3AE58" alt="Tailwind CSS 4.3.3" />
+  <img src="https://img.shields.io/badge/Better_Auth-1.7.31-442E13?style=for-the-badge" alt="Better Auth 1.7.31" />
+</p>
 
-- **Client:** https://cater-pro-client-tau.vercel.app
-- **Server:** https://caterpro-server-6nlg.onrender.com
+<p align="center">
+  <a href="https://cater-pro-client-tau.vercel.app"><img src="https://img.shields.io/badge/Live_Application-Open-F3AE58?style=for-the-badge&labelColor=442E13" alt="Open live application" /></a>
+  <a href="https://github.com/Avijit35cse/CaterPro"><img src="https://img.shields.io/badge/Official_Documentation-Explore-DE6F6F?style=for-the-badge&labelColor=442E13" alt="Explore official documentation" /></a>
+</p>
 
-These are the configured production endpoints referenced by the project. Deployment dashboard settings and runtime behavior require independent verification (see [Deployment configuration](#deployment-configuration-requires-dashboard-verification)).
+> **Project scope:** This README describes the Client implementation. Deployment dashboard settings, live provider behavior and production runtime configuration require independent verification.
 
-## Technology stack actually present in `package.json`
+---
 
-| Area | Package(s) |
+## Project Navigation
+
+| Destination | Link | What you will find |
+|---|---|---|
+| **Live Application** | [cater-pro-client-tau.vercel.app](https://cater-pro-client-tau.vercel.app) | The browser-based CaterPro experience |
+| **Client Repository** | [Avijit35cse/CaterPro-Client](https://github.com/Avijit35cse/CaterPro-Client) | This Next.js frontend repository |
+| **Server Repository** | [Avijit35cse/CaterPro-Server](https://github.com/Avijit35cse/CaterPro-Server) | Express, MongoDB, authentication, payments and AI API |
+| **Live API** | [caterpro-server-6nlg.onrender.com](https://caterpro-server-6nlg.onrender.com) | Public backend origin used by the Client |
+| **Official Documentation** | [Avijit35cse/CaterPro](https://github.com/Avijit35cse/CaterPro) | Project documentation and supporting references |
+
+### 📚 Official Project Documentation
+
+| 📚 Official Documentation | |
+| :---: | --- |
+| **[📖 Explore Official CaterPro Documentation →](https://github.com/Avijit35cse/CaterPro)** | Explore the official project overview, system architecture, database design, API documentation, authorization matrix, test plan, deployment guide, ADRs and supporting resources. |
+
+---
+
+## Overview
+
+CaterPro is a full-stack catering marketplace that connects customers with approved catering businesses. This repository is the **Next.js App Router frontend**: it serves the public marketing and catalog pages, authenticates users through the CaterPro Server, renders role-specific dashboards, drives booking and payment flows, and embeds the floating CaterPro Assistant.
+
+The Client never treats a browser redirect or query parameter as payment proof. Booking totals and payment outcomes are displayed from Server responses, and all privileged operations rely on Server-side authentication, role authorization and ownership scoping.
+
+### Product Pillars
+
+| Experience | Highlights |
 |---|---|
-| Framework | `next` 16.5.3 (App Router), `react` 19.3.1, `react-dom` 19.3.1 |
-| Language | TypeScript 5 (`typescript`), with `strict` mode enabled in `tsconfig.json` |
-| Styling | Tailwind CSS 4.3.3 (`tailwindcss`), `@tailwindcss/turbopack` 4.3.3 |
-| Animation | `motion` ^15.0.3 (`motion/react`, with reduced-motion support in animated stat transitions) |
-| Authentication client | Better Auth `better-auth` ^1.7.31 |
-| Lint tooling | ESLint ^10, `eslint-config-next` 16.5.3, TypeScript ESLint support via the Next.js ESLint config |
+| **Public discovery** | Home, About, Contact, package catalog, package detail, featured packages and published testimonials |
+| **Customer workspace** | Bookings, wishlist, verified quotation PDF, full-payment checkout, payment history, reviews, notifications and profile |
+| **Manager workspace** | Package and menu management, booking decisions, confirmed event calendar, event progress updates, payment records and business profile |
+| **Admin workspace** | Platform metrics, user and manager oversight, catalog management, bookings, booking issues, testimonials and read-only transactions |
+| **CaterPro Assistant** | Floating, server-grounded chat for package discovery and policy-aware answers |
 
-Notes:
+---
 
-- No third-party UI component library (for example HeroUI, DaisyUI, or ShadCN) is listed in `package.json`. UI components and styles are implemented in this repository with Tailwind CSS and custom CSS animations.
-- `motion` ^15.0.3 (`motion/react`) is included for animated stat reveal transitions and respects the user's reduced-motion preference.
-- The repository includes a lightweight Node test script (`npm test`) covering auth/profile state, testimonial presentation, dashboard route constants, and Stripe payment-return/checkout-URL behavior. Component and browser E2E suites are not configured.
+## Client Architecture
 
-## User roles
-
-| Role | Access |
-|---|---|
-| **Guest** | Public home, About, Contact, package catalog, package detail, AI assistant, login, and register pages. |
-| **Customer** | Customer dashboard: overview, explore packages, own bookings and booking details, payment history, reviews, in-app notifications, and profile. |
-| **Catering Manager** | Manager dashboard: overview, own packages and embedded menus, booking requests and decisions, confirmed events and event progress, payment records, and business profile. Manager access is approved by an Admin. |
-| **Admin** | Admin dashboard: platform overview, customers, managers and manager-access requests, users, categories, packages, bookings, and transactions. |
-
-Role checks are enforced in the UI by the dashboard shell, which sends unauthenticated users to login and wrong-role users to `/unauthorized`, and are backed by Server-side authentication, role authorization, and ownership scoping. Client-side guards are not a substitute for Server authorization. The base routes `/dashboard/customer`, `/dashboard/manager`, and `/dashboard/admin` redirect to the matching role dashboard overview.
-
-## Features
-
-### Authentication
-
-- Email/password login and registration using Better Auth.
-- Google social sign-in/sign-up option when the Server has Google OAuth credentials configured.
-- Authenticated sessions drive role-aware routing and dashboard access.
-- Safe post-login redirect handling through `src/lib/auth-redirect.ts` (rejects off-site, protocol-relative, backslash, and control-character `next` targets).
-- Sign-out through Better Auth; profile/role state is keyed to the active session user to avoid stale role data.
-- Authenticated API calls obtain a Better Auth JWT and send it as a Bearer token to the Express Server.
-
-### Package browsing
-
-- `/packages` lists available packages from the live Server catalog with:
-  - package name search,
-  - category filter,
-  - minimum/maximum price filter,
-  - price sorting (low to high, high to low),
-  - pagination,
-  - total package count display,
-  - clear-filters action.
-- `/packages/[id]` displays package name, description, images, category, fixed price per person, minimum guest count, complete embedded menu items (name, description, food category, optional image, optional informational item price), additional information, manager business information, and the “Book This Package” booking form.
-- Local package image overrides are implemented in `src/lib/package-images.ts`: known legacy package image URLs for 12 catalog packages resolve to local WebP assets under `public/images/`. Overrides apply only while a package still has its known legacy URL, so a later Manager/Admin image update takes effect; database records are not rewritten by this Client mapping.
-- Menu-item prices are **informational only** and are never summed into the fixed package price. Booking totals are calculated by the Server from the package price snapshot and guest count.
-
-### Booking workflow
-
-- Customers submit booking requests with event details, event date, location, guest count, and special requirements.
-- Booking totals are calculated and validated Server-side; the frontend cannot supply or override the total.
-- Customers can view their own bookings and booking details, cancel only `Pending` requests, track booking status and event progress history, and report a booking issue from their own booking detail page with a free-text description. Reporting does not change booking or payment state.
-- Catering Managers can accept or reject `Pending` booking requests for their own packages and advance confirmed events through the allowed progress sequence. Managers cannot change per-booking prices or mark payments as Paid.
-- Full payment becomes available to the Customer only after the booking is `Confirmed` and Event Progress is `Completed`.
-- Completed bookings can receive one Customer review.
-
-### Dashboards
-
-- **Customer dashboard:** summary metrics, recent bookings, explore packages, bookings, booking details, payment attempts/history, reviews, notifications, and profile (name, contact number, address, profile image URL).
-- **Catering Manager dashboard:** summary metrics, own packages (CRUD with embedded menu items), bookings, events, payments overview/detail, and personal/business profile. Package deletion is blocked by the Server when historical bookings exist.
-- **Admin dashboard:** platform metrics, manager booking totals, charts, popular packages, customers and customer details, managers and manager details, user role management, manager-access request decisions, manager activation toggles, category CRUD with optional ImgBB image upload, package oversight with image and embedded menu-item editing, booking search/filter/pagination and details, reported booking-issue tracking (`Open` / `Resolved`) with append-only status history and internal handling notes, review moderation with explicit testimonial publish/unpublish, and read-only transaction monitoring with filters, details, and Admin-authorized customer identity when available.
-
-### Payment features (frontend)
-
-- Stripe Checkout payment initiation is triggered from the Customer booking detail page only when the booking is eligible.
-- The Client requests a payment attempt from the Server, validates that the returned URL is an HTTPS Stripe-hosted URL, and redirects the Customer to Stripe Checkout.
-- Stripe returns the Customer to the booking detail page with a success or cancel indicator; the Server validates return URLs before creating a Pending attempt (HTTPS required in production/non-local origins; localhost HTTP allowed only for non-production Stripe Test Mode). The Client refreshes backend booking/payment state and never marks a payment or booking as paid from the return URL or query parameters.
-- While a paid webhook is still pending, the booking detail shows a safe Pending confirmation state and polls backend state; only the Server-verified payment outcome produces a Paid success message.
-- The UI displays payment attempts, statuses (`Pending`, `Paid`, `Failed`, `Refunded` as supported display values), amounts, identifiers, verification metadata, and payment outcome history.
-- Historical SSLCommerz payment attempts remain readable in Customer/Manager/Admin history; no SSLCommerz checkout or verification flow is active.
-- The frontend never marks a payment or booking as paid; payment status comes from Server-side webhook verification.
-- Customer, Manager, and Admin transaction views are read-only. Admin transaction list/detail views display customer name/email when supplied by the Admin payment-attempt DTO. No refund, dispute, manual settlement, or payment-status override action is available in this Client.
-
-### AI features
-
-- Floating **CaterPro Assistant** chat on public pages.
-- Customers/guests can optionally provide event type, guest count, budget, and food preferences along with chat messages.
-- The assistant calls the Server AI endpoint (`/api/v1/ai/chat`); Gemini API keys remain Server-side only.
-- Displays loading state, error messages, empty-catalog notice, and grounded package references returned by the Server.
-- Error messages are excluded from the chat history sent to the Server.
-
-### Reviews and notifications
-
-- Customers can submit one rating/review per completed booking; reviews remain private by default and are not automatically public testimonials.
-- Admins can review existing customer reviews, explicitly publish a review as a homepage testimonial, or unpublish it. Published testimonials use anonymous `CaterPro Customer` attribution and show only the approved rating, optional text, anonymous attribution, and publication date; no customer names, contact details, internal IDs, package links, or hidden package information are shown.
-- The homepage dynamically loads published testimonials with loading, empty, success, and error states; it never fabricates testimonials.
-- In-app notifications for Customers include booking lifecycle and successful-payment notifications, with read/unread handling.
-- Toast notifications provide success/error feedback for operations throughout the dashboard.
-
-## Implemented vs pending business-rule features
-
-### Implemented in this repository (code present; runtime not verified here)
-
-- Better Auth email/password and Google sign-in integration, session handling, and role-aware routing.
-- Public catalog browsing, backend-driven search/filter/sort/pagination, package details, and booking request submission.
-- Customer, Catering Manager, and Admin dashboards, profiles, bookings, payments views, reviews, notifications, categories, manager approval/role controls, and read-only transaction monitoring.
-- Admin category image upload through the Server ImgBB endpoint.
-- Admin package editing for package images and embedded menu items, plus Manager/Admin package image previews and local package image overrides for known legacy URLs.
-- Admin Open/Resolved booking-issue tracking with append-only status history and internal handling notes; issue state does not change booking or payment records.
-- Informational menu-item pricing display and explicit clearing of supported optional profile/category/package fields.
-- Floating AI assistant chat interface with event-detail inputs, loading/error states, and package references.
-- Custom Next.js App Router error boundary (`src/app/error.tsx`) with retry/reset and return-home actions.
-- Motion-based animated stat transitions that respect reduced-motion preferences.
-
-### Package availability and visibility
-
-- Manager-controlled `availabilityStatus`: `Available` or `Unavailable`; legacy packages without the field default to `Available`.
-- Admin-controlled `visibility`: `Visible` or `Hidden`; legacy packages without the field default to `Visible`.
-- Managers can update availability only for their own packages; Admins control visibility. Hidden packages are excluded from public catalog queries and new booking requests. Visible but Unavailable packages remain listed with an Unavailable badge, while new booking requests are rejected. Existing bookings and price snapshots remain unchanged.
-
-### Pending business-rule features (not implemented as confirmed policy)
-
-These areas are intentionally not implemented because the project business rules mark the underlying decisions as pending. Do not assume they are available:
-
-- **Booking-issue resolution actions beyond `Open`/`Resolved` tracking and internal handling notes** (categories, scoring, automated detection/action, booking cancellation/rejection exceptions, account penalties, and escalation/SLA rules). Customers may report a free-text issue for their own booking, and Admins may list/filter reports, track each issue as `Open` or `Resolved` with append-only status history, and append internal handling notes without changing booking or payment records.
-- **Refund workflows** (eligibility, initiation, approval, processing, and authority). Automatic refunds are not implemented.
-- **Dispute workflows, late/second captured payment reconciliation, and Admin manual-review case UI.** The Server handles signed Stripe `checkout.session.expired` and `checkout.session.async_payment_failed` events and pending-session reconciliation; the Client does not expose an Admin manual-review, dispute, or late-capture UI. The Client supports Stripe Checkout initiation and displays backend-verified outcomes; settlement is confirmed by the Server from signed Stripe webhooks. Disputes and late/second captured payment handling require separately approved rules and are not implemented.
-- **Quotation/negotiation workflows** (the confirmed model uses fixed-price packages with no quotation, negotiation, advance, or partial payment workflow).
-- **Review editing/deletion and non-publication moderation states** (reviews are private by default and published only through explicit Admin publication; no Pending/Rejected/Approved review workflow, rating aggregation, or ranking is defined).
-- **Full manager deactivation/session effect policy** beyond Server access checks; confirm approved behavior before relying on it.
-
-Known current UI limitations (not business-rule decisions): social profile links are currently coming-soon placeholders rather than configured external links; the page provides direct email, phone, and WhatsApp contact links instead.
-
-## Architecture and repository responsibilities
-
-This repository is responsible for the browser and Server-Component presentation layer. It does not contain the Express API, MongoDB, payment-provider credentials, or AI provider keys.
-
-```text
-src/
-  app/
-    (public)/          Home, About, Contact, packages, package details
-    (auth)/            Login and register pages
-    dashboard/
-      customer/        Customer workspace routes
-      manager/         Catering Manager workspace routes
-      admin/           Admin workspace routes
-    layout.tsx, error.tsx, not-found.tsx
-  components/
-    auth/              Auth provider, login/register forms, Google button
-    dashboard/         Dashboard shell, tables, dialogs, editors, profile form
-    layout/            Header, footer, assistant, brand mark
-    packages/          Package cards, filters, booking request form
-    ui/                Icons, form fields, toast provider, shared states
-  lib/
-    api-client.ts      Authenticated fetch wrapper and error handling
-    auth-client.ts     Better Auth client and JWT/profile helpers
-    catalog-client.ts  Public catalog requests (browser and Server Components)
-    customer-client.ts Customer API calls
-    manager-client.ts  Manager API calls
-    admin-client.ts    Admin API calls
-    contact-info.ts    Shared public contact details and links
-    domain-types.ts    Shared client-side DTO types
-    package-images.ts  Legacy package image URL to local WebP override map
-    dashboard-nav.ts   Role-specific navigation configuration
-    use-api-resource.ts Resource loading hook
+```mermaid
+flowchart LR
+    U["Browser"] --> UI["Next.js App Router UI<br/>Public pages and role dashboards"]
+    UI --> API["Next.js /api/* proxy<br/>same-origin cookies and auth"]
+    API --> S["CaterPro Server<br/>Express + TypeScript"]
+    UI -.->|"Server Components: catalog"| S
+    S --> DB[("MongoDB")]
+    S --> AUTH["Better Auth<br/>email/password and Google"]
+    S --> PAY["Stripe Checkout<br/>Test Mode"]
+    S --> AI["Gemini API"]
 ```
 
-Key integration points:
+| Layer | Responsibility |
+|---|---|
+| `src/app/(public)` | Home, About, Contact, package catalog, package detail and public auth-adjacent pages |
+| `src/app/(auth)` | Login and registration experiences |
+| `src/app/dashboard` | Role-guarded Customer, Catering Manager and Admin workspaces |
+| `src/components` | Brand, layout, dashboard, package, wishlist, contact, payment and UI components |
+| `src/lib` | Typed API clients, domain DTOs, auth/session helpers, calendar utilities and shared state helpers |
 
-- **Browser requests** go to the Client origin under `/api/*`; `next.config.ts` rewrites `/api/:path*` to the configured Server origin so Better Auth cookies remain first-party.
-- **Server Components** that load public catalog data fetch the Server API directly using the server-only proxy target (falling back to the public API origin if no server target is configured).
-- **Authentication endpoints** are served by the Express Server under `/api/auth/*`; application identity/role data is loaded from `/api/v1/me`.
-- **Domain endpoints** are under `/api/v1/*` (catalog, bookings, payments, notifications, reviews, AI, customer/manager/admin resources).
+### Request Flow
 
-## Local installation and development
+- **Browser requests** go to the Client origin under `/api/*`, then `next.config.ts` rewrites them to `API_PROXY_TARGET`. Keeping the proxy same-origin lets Better Auth cookies remain first-party.
+- **Server Components** that need public catalog data call the Server origin directly through the configured proxy target, with a localhost fallback for local development.
+- **Authenticated API calls** obtain a Better Auth JWT and send it as `Authorization: Bearer <token>`.
+- **Route protection** is enforced by the dashboard shell in the UI and backed by Server authentication, role checks and ownership checks.
 
-Prerequisite: a current Node.js LTS release compatible with Next.js 16 (the repository does not pin an `engines` field) and npm. A running CaterPro Server and reachable MongoDB instance are required for live data and authentication.
+---
+
+## User Roles
+
+```mermaid
+flowchart TD
+    G["Guest"] -->|"Register or login"| C["Customer"]
+    G -->|"Browse public pages"| P["Public Catalog and Contact"]
+    C -->|"Request manager access"| R["Manager Access Request"]
+    R -->|"Approved by Admin"| M["Catering Manager"]
+    C -->|"Own bookings, wishlist, payments, reviews"| CW["Customer Workspace"]
+    M -->|"Own packages, bookings, events, payment records"| MW["Manager Workspace"]
+    A["Admin"] -->|"Platform-wide management"| AW["Admin Workspace"]
+```
+
+| Role | Access summary |
+|---|---|
+| **Guest** | Public home, About, Contact, package catalog, package details, AI assistant, login and registration |
+| **Customer** | Overview, explore packages, own bookings, wishlist, quotation PDF for confirmed bookings, payment history, reviews, notifications and profile |
+| **Catering Manager** | Overview, own packages and embedded menus, booking requests and decisions, confirmed events calendar, event progress, payment records and business profile |
+| **Admin** | Overview, customers, managers, manager access requests, users, categories, packages, bookings, booking issues, testimonials, transactions and moderation |
+
+The base routes `/dashboard/customer`, `/dashboard/manager` and `/dashboard/admin` redirect to the matching role overview. Unauthenticated users are sent to login; wrong-role users are sent to `/unauthorized`.
+
+---
+
+## Customer Booking Journey
+
+```mermaid
+flowchart TD
+    A["Explore public packages"] --> B["Open package details"]
+    B --> C["Submit booking request"]
+    C --> D["Pending"]
+    D -->|"Manager accepts"| E["Confirmed"]
+    D -->|"Manager rejects"| F["Rejected"]
+    D -->|"Customer cancels"| X["Cancelled"]
+    E --> G["Not Started"]
+    G --> H["Preparation"]
+    H --> I["In Progress"]
+    I --> J["Completed"]
+    J --> K["Full payment eligible"]
+    K --> L["Stripe Checkout<br/>Test Mode"]
+    L --> M["Server verifies webhook"]
+    M --> N["Paid"]
+    J --> O["Customer review eligible"]
+```
+
+- The Server calculates and validates the booking total; the browser cannot override package price or total.
+- Customers can cancel only `Pending` bookings and can report an issue from their own booking detail page.
+- Full payment becomes eligible only when the booking is `Confirmed`, event progress is `Completed`, the payment outcome is `Awaiting Payment` and no verified payment exists.
+- Reviews are private by default; only an explicit Admin publication makes a review a public testimonial.
+
+---
+
+## Verified Features
+
+### Public Discovery and Contact
+
+- Branded public home page with package discovery, published testimonials and the floating CaterPro Assistant.
+- Package catalog with name search, category filter, price range, price sorting, pagination and clear-filters action.
+- Package detail page with gallery, description, category, fixed price per person, minimum guest count, embedded menu items, optional informational item prices, additional information and manager business details.
+- Corrects only the exact legacy business display name `CaterManger` to `CaterPro CaterManager`; no global replacement or database migration is performed.
+- **Contact form** posts to `POST /api/v1/contact-messages` with client-side validation, loading/success/error states and Server-side rate limiting. Messages are stored for review; this page does not send email or expose an Admin inbox.
+- Published testimonials load from the Server with loading, error, empty and success states; customer identities are never shown.
+
+### Customer Workspace
+
+- **Booking management:** create requests, view own bookings and booking details, cancel only `Pending` requests, view status/progress history and report a booking issue without mutating booking or payment state.
+- **Wishlist:** save or remove packages from package details and manage them from `/dashboard/customer/wishlist`. Hidden or removed packages remain visible in the list as unavailable without package details.
+- **Quotation PDF:** confirmed booking details provide an authenticated **Download quotation PDF** action backed by `GET /api/v1/bookings/:bookingId/quotation.pdf`. The document is a read-only quotation built from the stored booking snapshot; it does not introduce negotiation or approval workflows.
+- **Payments:** request full payment after eligibility, redirect only to validated HTTPS Stripe Checkout URLs, poll Server state while payment confirmation is pending and display verified outcomes only after Server confirmation.
+- **Reviews, notifications and profile:** submit one review per completed booking, read/update in-app notifications and edit supported profile fields.
+
+### Catering Manager Workspace
+
+- **Package management:** create, edit and delete own packages with embedded menu items, package images, availability status and additional information. Package deletion is blocked by the Server when historical bookings reference it.
+- **Booking management:** review own booking requests, accept or reject only `Pending` bookings and view immutable pricing snapshots.
+- **Event progress:** advance confirmed events through the allowed sequence `Not Started -> Preparation -> In Progress -> Completed`; the Client cannot skip steps or mutate booking status/payment outcomes directly.
+- **Manager event calendar:** Month, Week and List views for upcoming `Confirmed` bookings assigned to the manager's packages, with progress filters, Previous/Today/Next navigation and UTC-consistent event-date handling. Date-range queries serialize as timezone-aware ISO 8601 values for the existing bookings API.
+- **Payment oversight:** view own booking payment records in read-only mode. Managers cannot mark bookings or attempts as paid, cancel bookings or change pricing snapshots.
+
+### Admin Workspace
+
+- Platform overview metrics and charts.
+- Customers and customer details; managers, manager details, activation toggles and manager-access request decisions.
+- User role changes through Admin-only controls.
+- Category create/update/delete with optional ImgBB image upload.
+- Package oversight with image and embedded menu-item editing.
+- Booking search, filters, pagination and detail views.
+- Reported booking-issue tracking with `Open` / `Resolved` status history and append-only internal handling notes.
+- Review moderation and explicit testimonial publish/unpublish actions.
+- Read-only transaction monitoring with attempt filters, details and Admin-authorized customer identity where available.
+
+### AI Assistant
+
+- Floating CaterPro Assistant chat available on public pages.
+- Optional event type, guest count, budget and food preferences.
+- Calls the Server AI endpoint and displays grounded package references, loading/error states and empty-catalog notices.
+- Error messages are excluded from the conversation history sent back to the Server; API keys remain Server-side only.
+
+### Payments and Stripe Test Mode
+
+- Stripe Checkout is integrated for **Test Mode** card payments in BDT; the Client never exposes Stripe secrets.
+- Success/cancel return URLs are indicators only. The Client never marks a booking or payment as paid from the URL or query string.
+- The UI displays payment attempt status, amount, identifiers, verification metadata and outcome history where returned by the Server.
+- Historical SSLCommerz records remain readable; no active SSLCommerz checkout or verification flow is implemented.
+- Refunds, disputes, manual payment settlement, late-capture reconciliation and Admin manual-review workflows are not available in this Client.
+
+---
+
+## Technology Stack
+
+Actual dependencies from `package.json`:
+
+| Area | Packages |
+|---|---|
+| Framework | `next` `16.5.3` (App Router), `react` `19.3.1`, `react-dom` `19.3.1` |
+| Language | TypeScript `^5` with strict checking via `tsconfig.json` |
+| Styling | `tailwindcss` `4.3.3`, `@tailwindcss/turbopack` `4.3.3` |
+| Animation | `motion` `^15.0.3` (`motion/react`) with reduced-motion support |
+| Authentication client | `better-auth` `^1.7.31` |
+| Tooling | `eslint` `^10`, `eslint-config-next` `16.5.3`, Node's built-in test runner |
+
+No third-party UI component library is listed. Components and styles are implemented in this repository with Tailwind CSS and custom CSS animations.
+
+---
+
+## Installation and Development
+
+### Prerequisites
+
+- A current Node.js LTS release compatible with Next.js 16 and npm.
+- A running [CaterPro Server](https://github.com/Avijit35cse/CaterPro-Server) with a reachable MongoDB instance for authenticated and live-data flows.
+
+### Local Setup
 
 ```bash
+git clone https://github.com/Avijit35cse/CaterPro-Client.git
+cd CaterPro-Client
 npm install
 ```
 
-Create a local environment file from `.env.example` (for example `.env.local`) and provide the variable names below. Never commit `.env` files or secrets; only `.env.example` is tracked.
+Create a local environment file from the template:
+
+```bash
+cp .env.example .env.local
+```
+
+Then start the development server:
 
 ```bash
 npm run dev
 ```
 
-Open the local URL printed by Next.js. To exercise authenticated flows, the Server must be running with compatible `CLIENT_URL` / `BETTER_AUTH_URL` settings and the Client must point its proxy target at that Server.
+Open the local URL printed by Next.js. For authenticated flows, make sure the Client proxy target and the Server's `CLIENT_URL` / `BETTER_AUTH_URL` values align.
 
-### Scripts (from `package.json`)
+### Environment Variables
 
-| Command | Purpose |
-|---|---|
-| `npm run dev` | Start Next.js development server (`next dev`). |
-| `npm run build` | Create a production build (`next build`). |
-| `npm run start` | Serve the production build (`next start`). |
-| `npm run lint` | Run ESLint (`eslint`). |
-| `npm test` | Run lightweight Node tests for auth/profile state, testimonials, dashboard routes, and Stripe payment return/redirect helpers. |
-| `npx tsc --noEmit` | Optional TypeScript verification (no build output). |
+Only these two variables are referenced by the Client implementation. Do not place private keys in `NEXT_PUBLIC_*` variables.
 
-## Environment variables (names and purposes only)
+| Variable | Exposure | Local placeholder | Purpose |
+|---|---|---|---|
+| `NEXT_PUBLIC_API_URL` | Browser-visible | `http://localhost:3000` | Public Client origin used as the base for same-origin `/api/*` requests |
+| `API_PROXY_TARGET` | Server-only Next.js config/Server Components | `http://localhost:5000` | Bare HTTP(S) origin of the CaterPro Express Server |
 
-Only two environment variables are referenced by the Client source code. No values or secrets are listed here.
+Example `.env.local` with safe local placeholders:
 
-| Variable | Scope | Purpose |
+```env
+NEXT_PUBLIC_API_URL=http://localhost:3000
+API_PROXY_TARGET=http://localhost:5000
+```
+
+`API_PROXY_TARGET` must be a bare HTTP(S) origin with no path, query, hash or embedded credentials. Do not prefix it with `NEXT_PUBLIC_`. Never commit real `.env` files or credentials.
+
+### Available Scripts
+
+| Command | Script | Purpose |
 |---|---|---|
-| `NEXT_PUBLIC_API_URL` | Browser-visible (public) | Public origin of this Client deployment. Browser auth and domain API clients use it as the base for same-origin `/api/*` requests, which Next.js rewrites to the Server. This is public configuration, never a secret; never place private keys in `NEXT_PUBLIC_*` variables. |
-| `API_PROXY_TARGET` | Server-only (Next.js config and Server Components) | HTTP(S) origin of the CaterPro Express Server. Used by `next.config.ts` to rewrite `/api/:path*` and by Server Components for direct catalog requests. Must contain only the Server origin (no path, query, hash, or credentials). Do not prefix with `NEXT_PUBLIC_`. |
+| `npm run dev` | `next dev` | Start the Next.js development server |
+| `npm run build` | `next build` | Create a production build |
+| `npm run start` | `next start` | Serve the production build |
+| `npm run lint` | `eslint` | Run ESLint |
+| `npm test` | Node test runner on configured `tests/*.test.mjs` | Run focused auth/profile, testimonial, dashboard-route, payment-flow and feature utility tests |
+| `npx tsc --noEmit` | TypeScript compiler | Type-check without emitting files |
 
-`.env.example` documents local-development placeholder values for these names; replace them for your environment. Do not commit real `.env` files.
+Component and browser E2E suites are not configured in this repository.
 
-## Backend connection requirements
+---
 
-The Client requires a reachable CaterPro Server that provides:
+## Backend Integration
 
-- Better Auth routes at `/api/auth/*` (email/password, optional Google OAuth, JWT token endpoint).
-- Application API at `/api/v1/*` (catalog, identity, bookings, payments, reviews, notifications, AI, dashboards).
+The Client expects a reachable Server providing:
+
+- Better Auth routes at `/api/auth/*`, including optional Google OAuth and the JWT token endpoint.
+- Application API at `/api/v1/*`: catalog, identity, bookings, payments, wishlist, reviews, notifications, contact, AI and role dashboards.
 - Health endpoint at `/api/health`.
-- A MongoDB-backed Server deployment with all required Server environment variables configured (see the Server README).
+- MongoDB-backed persistence and all required Server environment variables configured as described in the [Server README](https://github.com/Avijit35cse/CaterPro-Server#readme).
 
-Important connection rules:
+### Integration Rules
 
-- Browser requests stay same-origin under the Client `/api/*` path and are proxied to the Server; keep `NEXT_PUBLIC_API_URL` set to the public Client origin, not the Server origin.
-- Server-side public catalog requests use `API_PROXY_TARGET`; if it is omitted in a hosted environment, the default points at localhost and server-rendered catalog data will fail to load.
-- The Server's `CLIENT_URL` must match the public Client origin so Better Auth cookies/callbacks, CORS, and Stripe success/cancel return URLs align with the deployed Client. Production requires an HTTPS `CLIENT_URL`.
-- The Server's `BETTER_AUTH_URL` and Stripe webhook endpoint (`POST /api/v1/webhooks/stripe`) must use the public Server origin; do not route Stripe webhooks through the Client proxy.
+- Keep `NEXT_PUBLIC_API_URL` set to the public **Client** origin, not the Server origin.
+- Set `API_PROXY_TARGET` to the public **Server** origin.
+- The Server's `CLIENT_URL` must equal the public Client origin so Better Auth cookies/callbacks, CORS and Stripe return URLs align.
+- The Server's `BETTER_AUTH_URL` and Stripe webhook endpoint must point to the public Server origin; do not route Stripe webhooks through the Client proxy.
+- The browser uses `/api/*` on the Client origin; Next.js rewrites that path to the configured Server origin.
 
-## Deployment configuration (requires dashboard verification)
+---
 
-The following deployment settings are documented as requirements only. They have **not** been verified in Vercel or Render dashboards as part of this README update and must be checked there.
+## Deployment Information
 
-### Client (Vercel) environment variables
-
-| Variable | Required | Purpose / relationship |
+| Service | Configured endpoint | Notes |
 |---|---|---|
-| `NEXT_PUBLIC_API_URL` | Yes | Must be the public Client origin (the Vercel deployment origin), not the Server origin. Browser requests target this origin under `/api/*` for the Next.js proxy. |
-| `API_PROXY_TARGET` | Yes | Must be the public Server origin (the Render deployment origin). Used by the Next.js `/api/*` rewrite and by Server Components for catalog fetches. Must be a bare HTTP(S) origin without credentials, path, query, or hash. |
+| Client | [https://cater-pro-client-tau.vercel.app](https://cater-pro-client-tau.vercel.app) | Browser-facing Next.js deployment |
+| Server | [https://caterpro-server-6nlg.onrender.com](https://caterpro-server-6nlg.onrender.com) | Express API and webhook origin |
 
-### Server (Render) environment variables
+### Client Deployment Configuration
 
-Verify all of these in the Render dashboard (names and purposes; no values recorded here):
+Set these variables in the Vercel project environment:
 
-| Variable | Required | Purpose |
+| Variable | Example / expected value | Notes |
 |---|---|---|
-| `PORT` | Optional | HTTP listening port; Server defaults to 5000 when omitted. |
-| `MONGODB_URI` | Yes | MongoDB connection string; the Server uses database name `CaterPro`. Use a replica-set-capable deployment for payment transactions. |
-| `NODE_ENV` | Optional | Read by `src/config/env.ts`; defaults to `development`. Production disables HTTP localhost Stripe return URLs. |
-| `BETTER_AUTH_SECRET` | Yes | Random secret of at least 32 characters for Better Auth. |
-| `BETTER_AUTH_URL` | Yes | Public Server origin; used as Better Auth/JWT issuer and audience and direct JWKS origin. |
-| `CLIENT_URL` | Yes | Public Client origin; used for Better Auth `baseURL`/trusted origin, CORS, and payment redirect URLs. |
-| `GOOGLE_CLIENT_ID` | Optional | Enables Google OAuth when present with the secret. |
-| `GOOGLE_CLIENT_SECRET` | Optional | Google OAuth client secret. |
-| `STRIPE_SECRET_KEY` | Optional (required for payments) | Stripe Test Mode server-side secret key only (`sk_test_...`/`rk_test_...`). Live key prefixes are rejected during this phase; never expose to the Client or commit. |
-| `STRIPE_WEBHOOK_SECRET` | Optional (required for webhooks) | Stripe webhook signing secret for `POST /api/v1/webhooks/stripe`; verify against the deployed endpoint in Stripe Dashboard. |
-| `GEMINI_API_KEY` | Optional | Gemini API key for CaterPro Assistant; server-side only. |
-| `IMGBB_API_KEY` | Required for category image uploads | ImgBB API key used by the Admin category image upload endpoint; server-side only. Upload returns a configuration error when absent. |
+| `NEXT_PUBLIC_API_URL` | `https://cater-pro-client-tau.vercel.app` | Public Client origin, not the Server origin |
+| `API_PROXY_TARGET` | `https://caterpro-server-6nlg.onrender.com` | Bare public Server origin used by the `/api/*` rewrite and Server Components |
 
-### Expected URL relationships
+### Expected URL Relationships
 
-- `NEXT_PUBLIC_API_URL` (Client) = `CLIENT_URL` (Server) = the public **Client** origin served by Vercel.
-- `API_PROXY_TARGET` (Client) = `BETTER_AUTH_URL` (Server) = the public **Server** origin served by Render.
-- Stripe webhook target is the public **Server** origin: `POST https://caterpro-server-6nlg.onrender.com/api/v1/webhooks/stripe` (documented deployment target, not verified in dashboards here). The matching signing secret must be set as `STRIPE_WEBHOOK_SECRET` on Render.
-- `NEXT_PUBLIC_API_URL` must not be set to the Server origin, and `API_PROXY_TARGET` must not be prefixed with `NEXT_PUBLIC_`.
-- No Stripe secret key or webhook secret belongs in the Client repository or any `NEXT_PUBLIC_*` variable.
+- `NEXT_PUBLIC_API_URL` (Client) = `CLIENT_URL` (Server) = public Client origin.
+- `API_PROXY_TARGET` (Client) = `BETTER_AUTH_URL` (Server) = public Server origin.
+- Stripe webhook target is the Server origin: `POST https://caterpro-server-6nlg.onrender.com/api/v1/webhooks/stripe`.
+- Production dashboard settings and live provider behavior are not verified by this README and must be checked in Vercel/Render, Better Auth, Stripe and AI provider dashboards before relying on a deployment claim.
 
-**Verification status:** configuration items above require confirmation in the Vercel and Render dashboards before claiming a working deployment. This repository documentation does not assert that those settings are currently correct or that production flows have been tested.
+---
 
-## Related repository
+## Documentation and Related Repositories
 
-- **Server:** Express + TypeScript + MongoDB API, Better Auth/JWT verification, Stripe Checkout integration, Gemini AI grounding, ImgBB upload handling, rate limits, and business-rule validation. See the Server repository README for API modules, Server environment variables, and operational notes.
+### 📚 Official Project Documentation
+
+| 📚 Official Documentation | |
+| :---: | --- |
+| **[📖 Explore Official CaterPro Documentation →](https://github.com/Avijit35cse/CaterPro)** | Project overview, system architecture, database design, API documentation, authorization matrix, test plan, deployment guide, ADRs and supporting resources. |
+
+| Repository | Purpose |
+|---|---|
+| [CaterPro-Client](https://github.com/Avijit35cse/CaterPro-Client) | This Next.js frontend and role-based user experience |
+| [CaterPro-Server](https://github.com/Avijit35cse/CaterPro-Server) | Express + TypeScript + MongoDB backend API |
+| [CaterPro Documentation](https://github.com/Avijit35cse/CaterPro) | Central project documentation and supporting references |
+
+<p align="center">
+  <strong>CaterPro</strong> — clearer catering decisions, from discovery to celebration.
+</p>
