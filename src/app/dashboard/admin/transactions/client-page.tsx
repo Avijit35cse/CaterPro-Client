@@ -13,7 +13,7 @@ import {
   getAdminPaymentAttempts,
 } from "@/lib/admin-client";
 import type { AdminPaymentAttemptFilters } from "@/lib/admin-client";
-import type { PaymentAttemptDto, UserSummaryDto } from "@/lib/domain-types";
+import type { AdminPaymentAttemptDto, UserSummaryDto } from "@/lib/domain-types";
 import { formatBdt } from "@/lib/format";
 import { useApiResource } from "@/lib/use-api-resource";
 
@@ -33,7 +33,7 @@ function formatTimestamp(value: string): string {
   return value.slice(0, 16).replace("T", " ");
 }
 
-function outcomeDateLabel(attempt: PaymentAttemptDto): string {
+function outcomeDateLabel(attempt: AdminPaymentAttemptDto): string {
   if (attempt.verifiedAt) {
     return `Verification: ${formatTimestamp(attempt.verifiedAt)}`;
   }
@@ -50,7 +50,7 @@ export default function AdminTransactionsClientPage() {
   const [managerId, setManagerId] = useState("");
   const [page, setPage] = useState(1);
 
-  const attempts = useApiResource<PaymentAttemptDto[]>(
+  const attempts = useApiResource<AdminPaymentAttemptDto[]>(
     () =>
       getAdminPaymentAttempts({
         ...(attemptStatus ? { attemptStatus } : {}),
@@ -94,7 +94,7 @@ export default function AdminTransactionsClientPage() {
       <DashboardPageHeader
         eyebrow="Transaction monitoring"
         title="Payment attempts across the platform."
-        description="Read-only payment-attempt records. Attempt status, amounts, and identifiers are displayed as returned by the backend; no refund, dispute, or manual settlement action is available."
+        description="Read-only payment-attempt records with Admin-authorized customer name and email when available. Attempt status, amounts, and identifiers are displayed as returned by the backend; no refund, dispute, or manual settlement action is available."
       />
 
       <section className="surface-card p-5 sm:p-6" aria-labelledby="admin-transactions-filter-title">
@@ -211,10 +211,26 @@ export default function AdminTransactionsClientPage() {
                   key: "booking",
                   header: "Booking / customer",
                   render: (attempt) => (
-                    <div>
-                      <p className="font-mono text-xs">{attempt.bookingId}</p>
-                      <p className="mt-1 font-mono text-xs text-ink-muted">
-                        {attempt.customerId}
+                    <div className="space-y-1">
+                      {attempt.customer ? (
+                        <>
+                          <p className="text-sm font-semibold text-ink">
+                            {attempt.customer.name}
+                          </p>
+                          <p className="break-all text-xs text-ink-muted">
+                            {attempt.customer.email}
+                          </p>
+                        </>
+                      ) : (
+                        <p className="text-xs text-ink-muted">
+                          Customer profile not found
+                        </p>
+                      )}
+                      <p className="break-all font-mono text-[0.68rem] text-ink-muted">
+                        Booking {attempt.bookingId}
+                      </p>
+                      <p className="break-all font-mono text-[0.68rem] text-ink-muted">
+                        Customer ID {attempt.customerId}
                       </p>
                     </div>
                   ),

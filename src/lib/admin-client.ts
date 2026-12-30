@@ -4,6 +4,7 @@ import type {
   AdminCustomerDetailDto,
   AdminDashboardDto,
   AdminManagerDetailDto,
+  AdminPaymentAttemptDto,
   AdminReviewDto,
   BookingDto,
   BookingIssueAdminNoteDto,
@@ -12,7 +13,6 @@ import type {
   CategoryDto,
   ManagerAccessRequestDto,
   PackageDto,
-  PaymentAttemptDto,
   TestimonialPublicationDto,
   UserSummaryDto,
 } from "@/lib/domain-types";
@@ -140,16 +140,16 @@ export function updateAdminBookingIssueStatus(
 
 export function getAdminPaymentAttempts(
   filters?: AdminPaymentAttemptFilters,
-): Promise<ApiResult<PaymentAttemptDto[]>> {
-  return getApi<PaymentAttemptDto[]>("/api/v1/admin/payment-attempts", {
+): Promise<ApiResult<AdminPaymentAttemptDto[]>> {
+  return getApi<AdminPaymentAttemptDto[]>("/api/v1/admin/payment-attempts", {
     query: filters as Record<string, string | number | undefined>,
   });
 }
 
 export function getAdminPaymentAttemptById(
   attemptId: string,
-): Promise<ApiResult<PaymentAttemptDto>> {
-  return getApi<PaymentAttemptDto>(
+): Promise<ApiResult<AdminPaymentAttemptDto>> {
+  return getApi<AdminPaymentAttemptDto>(
     `/api/v1/payment-attempts/${encodeURIComponent(attemptId)}`,
   );
 }

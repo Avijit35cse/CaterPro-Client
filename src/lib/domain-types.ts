@@ -107,6 +107,14 @@ export type PaymentAttemptDto = {
   readonly updatedAt: string;
 };
 
+export type AdminPaymentAttemptDto = PaymentAttemptDto & {
+  readonly customer?: {
+    readonly id: string;
+    readonly name: string;
+    readonly email: string;
+  };
+};
+
 export type AdminBookingDetailDto = BookingDto & {
   readonly paymentAttempts: readonly PaymentAttemptDto[];
 };

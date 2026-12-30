@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/dashboard/empty-state";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { getAdminPaymentAttemptById } from "@/lib/admin-client";
-import type { PaymentAttemptDto } from "@/lib/domain-types";
+import type { AdminPaymentAttemptDto } from "@/lib/domain-types";
 import { formatBdt } from "@/lib/format";
 import { useApiResource } from "@/lib/use-api-resource";
 
@@ -37,7 +37,7 @@ export default function AdminTransactionDetailClientPage({
   const { role } = useAuth();
   const isAdmin = role === "Admin";
 
-  const attempt = useApiResource<PaymentAttemptDto>(
+  const attempt = useApiResource<AdminPaymentAttemptDto>(
     async () => {
       const { id } = await params;
       return getAdminPaymentAttemptById(id);
@@ -55,7 +55,7 @@ export default function AdminTransactionDetailClientPage({
       <DashboardPageHeader
         eyebrow="Transaction monitoring"
         title="Payment attempt details."
-        description="Read-only transaction fields and verification metadata returned by the backend for this payment attempt."
+        description="Read-only transaction fields, Admin-authorized customer identity, and verification metadata returned by the backend for this payment attempt."
         actions={
           <Link href="/dashboard/admin/transactions" className="btn-secondary w-fit">
             <ArrowRightIcon className="h-4 w-4 rotate-180" />
@@ -85,7 +85,11 @@ export default function AdminTransactionDetailClientPage({
   );
 }
 
-function TransactionDetails({ attempt }: { readonly attempt: PaymentAttemptDto }) {
+function TransactionDetails({
+  attempt,
+}: {
+  readonly attempt: AdminPaymentAttemptDto;
+}) {
   const verification = attempt.verification;
 
   return (
@@ -140,6 +144,14 @@ function TransactionDetails({ attempt }: { readonly attempt: PaymentAttemptDto }
           Related records and provider references
         </h2>
         <dl className="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+          <DetailItem
+            label="Customer name"
+            value={attempt.customer?.name ?? "Customer profile not found"}
+          />
+          <DetailItem
+            label="Customer email"
+            value={attempt.customer?.email ?? "Not available"}
+          />
           <DetailItem label="Booking ID" value={attempt.bookingId} mono />
           <DetailItem label="Customer ID" value={attempt.customerId} mono />
           <DetailItem label="Manager ID" value={attempt.managerId} mono />
