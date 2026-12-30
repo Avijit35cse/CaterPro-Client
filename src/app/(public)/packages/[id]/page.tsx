@@ -6,6 +6,7 @@ import { BookingRequestForm } from "@/components/packages/booking-request-form";
 import { ArrowRightIcon, CheckIcon, LocationIcon, PhoneIcon } from "@/components/ui/icons";
 import { CatalogMessage } from "@/components/ui/catalog-states";
 import { formatCatalogPrice, getPackageById } from "@/lib/catalog-client";
+import { resolvePackageImages } from "@/lib/package-images";
 
 export const dynamic = "force-dynamic";
 
@@ -57,8 +58,9 @@ export default async function PackageDetailPage({ params }: PackageDetailPagePro
   }
 
   const pkg = result.data;
-  const primaryImage = pkg.images[0];
-  const otherImages = pkg.images.slice(1);
+  const images = resolvePackageImages(pkg.id, pkg.images);
+  const primaryImage = images[0];
+  const otherImages = images.slice(1);
   const business = pkg.managerBusinessInfo;
 
   return (

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { formatCatalogPrice, type PublicPackageCard } from "@/lib/catalog-client";
 import { ArrowRightIcon } from "@/components/ui/icons";
+import { resolvePackageImage } from "@/lib/package-images";
 
 type PackageCardProps = {
   pkg: PublicPackageCard;
@@ -9,13 +10,14 @@ type PackageCardProps = {
 
 export function PackageCard({ pkg }: PackageCardProps) {
   const categoryLabel = pkg.category || "Category not listed";
+  const image = resolvePackageImage(pkg.id, pkg.image);
 
   return (
     <article className="anika-card surface-card group flex h-full flex-col overflow-hidden hover:border-[#F3AE58]">
       <div className="relative aspect-[4/3] overflow-hidden bg-[#F2EADA]">
-        {pkg.image ? (
+        {image ? (
           <Image
-            src={pkg.image}
+            src={image}
             alt={pkg.name}
             fill
             unoptimized

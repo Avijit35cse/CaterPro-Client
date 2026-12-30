@@ -5,6 +5,7 @@ import {
   formatCatalogPrice,
   type PublicPackageCard as PublicPackageCardData,
 } from "@/lib/catalog-client";
+import { resolvePackageImage } from "@/lib/package-images";
 
 type PublicPackageCardProps = {
   pkg: PublicPackageCardData;
@@ -13,6 +14,7 @@ type PublicPackageCardProps = {
 export function PublicPackageCard({ pkg }: PublicPackageCardProps) {
   const categoryLabel = pkg.category || "Category not listed";
   const detailsHref = `/packages/${pkg.id}`;
+  const image = resolvePackageImage(pkg.id, pkg.image);
 
   return (
     <article className="anika-card package-tilt group flex h-full min-w-0 flex-col overflow-hidden rounded-[1rem] border border-[#DBD4C2] bg-white p-3 shadow-[0_18px_45px_rgba(68,46,19,0.08)] hover:border-[#F3AE58] hover:shadow-[0_28px_65px_rgba(68,46,19,0.15)]">
@@ -21,9 +23,9 @@ export function PublicPackageCard({ pkg }: PublicPackageCardProps) {
         className="relative block aspect-[4/3] overflow-hidden rounded-[0.75rem] bg-[#E8E0CE]"
         aria-label={`View details for ${pkg.name}`}
       >
-        {pkg.image ? (
+        {image ? (
           <Image
-            src={pkg.image}
+            src={image}
             alt={pkg.name}
             fill
             unoptimized
