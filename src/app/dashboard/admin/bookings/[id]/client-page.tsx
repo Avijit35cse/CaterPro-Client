@@ -15,6 +15,7 @@ import {
   addAdminBookingIssueNote,
   getAdminBookingById,
   getAdminBookingIssues,
+  updateAdminBookingIssueStatus,
 } from "@/lib/admin-client";
 import { describeApiError } from "@/lib/api-client";
 import type { AdminBookingDetailDto, BookingIssueDto } from "@/lib/domain-types";
@@ -320,9 +321,9 @@ function BookingDetails({
           ]}
         />
         <p className="field-hint">
-          Reported booking issues are listed below. Admins may inspect this booking and record
-          internal handling notes; no booking-status, payment, refund, cancellation-exception,
-          or account penalty control is provided here.
+          Reported booking issues are listed below. Admins may inspect this booking, track each
+          issue as Open or Resolved, and record internal handling notes. Issue status and notes
+          never change booking, payment, refund, cancellation, or account records.
         </p>
       </section>
     </>
@@ -391,6 +392,28 @@ function BookingIssueCard({
   const { showToast } = useToast();
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
+
+  async function handleStatusChange(nextStatus: "Open" | "Resolved") {
+    if (updatingStatus || issue.status === nextStatus) return;
+    setUpdatingStatus(true);
+    const result = await updateAdminBookingIssueStatus(issue.id, nextStatus);
+    setUpdatingStatus(false);
+    if (!result.ok) {
+      showToast({
+        tone: "error",
+        title: "Could not update issue status",
+        description: describeApiError(result),
+      });
+      return;
+    }
+    showToast({
+      tone: "success",
+      title: nextStatus === "Resolved" ? "Issue marked resolved" : "Issue reopened",
+      description: "Only the issue status changed; booking and payment records are unchanged.",
+    });
+    await onUpdated();
+  }
 
   async function handleAddNote(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -433,9 +456,59 @@ function BookingIssueCard({
         </p>
         <p className="break-all font-mono text-[0.68rem] text-[#675A4A]">Issue {issue.id}</p>
       </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <StatusBadge
+          label={issue.status}
+          tone={issue.status === "Resolved" ? "success" : "warning"}
+        />
+        {issue.resolvedAt ? (
+          <span className="text-xs text-[#675A4A]">
+            Resolved {formatTimestamp(issue.resolvedAt)}
+          </span>
+        ) : null}
+      </div>
       <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-[#442E13]">
         {issue.description}
       </p>
+
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          className="btn-secondary w-fit"
+          disabled={updatingStatus}
+          onClick={() =>
+            void handleStatusChange(issue.status === "Resolved" ? "Open" : "Resolved")
+          }
+        >
+          {updatingStatus
+            ? "Updating..."
+            : issue.status === "Resolved"
+              ? "Reopen issue"
+              : "Mark resolved"}
+        </button>
+        <p className="text-xs leading-5 text-[#675A4A]">
+          Issue tracking only; booking and payment state are not changed.
+        </p>
+      </div>
+
+      {issue.statusHistory.length > 0 ? (
+        <div className="mt-4 border-t border-line pt-4">
+          <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-[#675A4A]">
+            Status history
+          </h3>
+          <ul className="mt-2 space-y-1.5">
+            {issue.statusHistory.map((entry, index) => (
+              <li
+                key={`${entry.changedAt}-${index}`}
+                className="text-xs leading-5 text-[#675A4A]"
+              >
+                {entry.from} to {entry.to} - Admin {entry.changedBy} -{" "}
+                {formatTimestamp(entry.changedAt)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       <div className="mt-4 border-t border-line pt-4">
         <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-[#675A4A]">

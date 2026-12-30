@@ -247,6 +247,16 @@ export default function AdminBookingsClientPage() {
                 ),
               },
               {
+                key: "status",
+                header: "Status",
+                render: (issue) => (
+                  <StatusBadge
+                    label={issue.status}
+                    tone={issue.status === "Resolved" ? "success" : "warning"}
+                  />
+                ),
+              },
+              {
                 key: "notes",
                 header: "Internal notes",
                 render: (issue) => (
@@ -304,6 +314,8 @@ export default function AdminBookingsClientPage() {
         <p className="field-hint">
           No issue categories, fraud scores, automatic detection, or automatic booking/payment
           actions are applied. Multiple reports for the same booking are stored separately.
+          Open/Resolved tracking changes only the issue record; booking and payment state stay
+          independent.
         </p>
       </section>
 

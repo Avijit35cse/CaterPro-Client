@@ -8,6 +8,7 @@ import type {
   BookingDto,
   BookingIssueAdminNoteDto,
   BookingIssueDto,
+  BookingIssueStatus,
   CategoryDto,
   ManagerAccessRequestDto,
   PackageDto,
@@ -49,6 +50,7 @@ export type AdminUserFilters = {
 
 export type AdminBookingIssueFilters = {
   readonly bookingId?: string;
+  readonly status?: BookingIssueStatus;
   readonly page?: number;
   readonly limit?: number;
 };
@@ -117,6 +119,22 @@ export function addAdminBookingIssueNote(
   return postApi(
     `/api/v1/admin/booking-issues/${encodeURIComponent(issueId)}/notes`,
     { note },
+  );
+}
+
+export function updateAdminBookingIssueStatus(
+  issueId: string,
+  status: BookingIssueStatus,
+): Promise<ApiResult<{
+  readonly issueId: string;
+  readonly status: BookingIssueStatus;
+  readonly resolvedAt?: string;
+  readonly resolvedBy?: string;
+  readonly updatedAt: string;
+}>> {
+  return patchApi(
+    `/api/v1/admin/booking-issues/${encodeURIComponent(issueId)}/status`,
+    { status },
   );
 }
 

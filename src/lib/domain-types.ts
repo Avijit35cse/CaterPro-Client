@@ -111,6 +111,15 @@ export type AdminBookingDetailDto = BookingDto & {
   readonly paymentAttempts: readonly PaymentAttemptDto[];
 };
 
+export type BookingIssueStatus = "Open" | "Resolved";
+
+export type BookingIssueStatusHistoryEntryDto = {
+  readonly from: BookingIssueStatus;
+  readonly to: BookingIssueStatus;
+  readonly changedBy: string;
+  readonly changedAt: string;
+};
+
 export type BookingIssueAdminNoteDto = {
   readonly note: string;
   readonly recordedBy: string;
@@ -133,6 +142,10 @@ export type BookingIssueDto = {
   readonly bookingId: string;
   readonly customerId: string;
   readonly description: string;
+  readonly status: BookingIssueStatus;
+  readonly resolvedAt?: string;
+  readonly resolvedBy?: string;
+  readonly statusHistory: readonly BookingIssueStatusHistoryEntryDto[];
   readonly adminNotes: readonly BookingIssueAdminNoteDto[];
   readonly booking?: BookingIssueBookingSummaryDto;
   readonly createdAt: string;
