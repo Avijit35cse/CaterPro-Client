@@ -1,6 +1,29 @@
 import type { NextConfig } from "next";
+import {
+  DASHBOARD_BASE_PATHS,
+  DASHBOARD_OVERVIEW_PATHS,
+} from "./src/lib/dashboard-routes";
 
 const DEFAULT_API_PROXY_TARGET = "http://localhost:5000";
+
+const dashboardBaseRedirects = [
+  {
+    source: DASHBOARD_BASE_PATHS.customer,
+    destination: DASHBOARD_OVERVIEW_PATHS.customer,
+  },
+  {
+    source: DASHBOARD_BASE_PATHS.manager,
+    destination: DASHBOARD_OVERVIEW_PATHS.manager,
+  },
+  {
+    source: DASHBOARD_BASE_PATHS.admin,
+    destination: DASHBOARD_OVERVIEW_PATHS.admin,
+  },
+].map(({ source, destination }) => ({
+  source,
+  destination,
+  permanent: false,
+}));
 
 function resolveApiProxyTarget(): string {
   const value =
@@ -29,6 +52,9 @@ function resolveApiProxyTarget(): string {
 const apiProxyTarget = resolveApiProxyTarget();
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    return dashboardBaseRedirects;
+  },
   async rewrites() {
     return [
       {

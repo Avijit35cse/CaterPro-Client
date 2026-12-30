@@ -1,5 +1,6 @@
 import { jwtClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
+import { DASHBOARD_OVERVIEW_PATHS } from "@/lib/dashboard-routes";
 
 /**
  * Public browser-facing origin. In production this is the Client origin;
@@ -80,10 +81,10 @@ export async function getAuthProfile(token: string): Promise<AuthProfile> {
 export function getDashboardHrefForRole(role: AuthRole | null): string {
   switch (role) {
     case "Catering Manager":
-      return "/dashboard/manager/dashboard";
+      return DASHBOARD_OVERVIEW_PATHS.manager;
     case "Admin":
-      return "/dashboard/admin/dashboard";
+      return DASHBOARD_OVERVIEW_PATHS.admin;
     default:
-      return "/dashboard/customer/dashboard";
+      return DASHBOARD_OVERVIEW_PATHS.customer;
   }
 }

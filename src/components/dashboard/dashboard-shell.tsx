@@ -4,11 +4,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { SpinnerIcon } from "@/components/ui/icons";
-import {
-  type AuthRole,
-  getDashboardHrefForRole,
-} from "@/lib/auth-client";
+import { type AuthRole } from "@/lib/auth-client";
 import { getDashboardBreadcrumbs, type DashboardRole, DASHBOARD_NAV } from "@/lib/dashboard-nav";
+import { UNAUTHORIZED_PATH } from "@/lib/dashboard-routes";
 import { DashboardBreadcrumbs } from "./dashboard-breadcrumbs";
 import { DashboardHeader } from "./dashboard-header";
 import { DashboardMobileNav } from "./dashboard-mobile-nav";
@@ -68,7 +66,7 @@ export function DashboardShell({ role, children }: DashboardShellProps) {
       return;
     }
     if (isWrongRole && authRole) {
-      router.replace(getDashboardHrefForRole(authRole));
+      router.replace(UNAUTHORIZED_PATH);
     }
   }, [isPending, isUnauthenticated, isWrongRole, authRole, pathname, router]);
 
@@ -79,7 +77,7 @@ export function DashboardShell({ role, children }: DashboardShellProps) {
           <SpinnerIcon className="mx-auto h-6 w-6 animate-spin text-brand" />
           <p className="mt-3 text-sm text-ink-muted" role="status">
             {isWrongRole
-              ? "Redirecting to your dashboard…"
+              ? "You do not have access to this workspace. Redirecting…"
               : isUnauthenticated
                 ? "Redirecting to log in…"
                 : "Checking your session…"}

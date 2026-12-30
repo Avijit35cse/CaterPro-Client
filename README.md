@@ -24,7 +24,7 @@ These are the configured production endpoints referenced by the project. Deploym
 Notes:
 
 - No third-party UI component library (for example HeroUI, DaisyUI, or ShadCN) or animation library (for example Framer Motion/Motion) is listed in `package.json`. UI components and styles are implemented in this repository with Tailwind CSS and custom CSS animations.
-- The repository includes a lightweight Node test script (`npm test`) covering auth/profile state, testimonial presentation, and Stripe payment-return/checkout-URL behavior. Component and browser E2E suites are not configured.
+- The repository includes a lightweight Node test script (`npm test`) covering auth/profile state, testimonial presentation, dashboard route constants, and Stripe payment-return/checkout-URL behavior. Component and browser E2E suites are not configured.
 
 ## User roles
 
@@ -35,7 +35,7 @@ Notes:
 | **Catering Manager** | Manager dashboard: overview, own packages and embedded menus, booking requests and decisions, confirmed events and event progress, payment records, and business profile. Manager access is approved by an Admin. |
 | **Admin** | Admin dashboard: platform overview, customers, managers and manager-access requests, users, categories, packages, bookings, and transactions. |
 
-Role checks are enforced in the UI by the dashboard shell and are backed by Server-side authentication, role authorization, and ownership scoping. Client-side guards are not a substitute for Server authorization.
+Role checks are enforced in the UI by the dashboard shell, which sends unauthenticated users to login and wrong-role users to `/unauthorized`, and are backed by Server-side authentication, role authorization, and ownership scoping. Client-side guards are not a substitute for Server authorization. The base routes `/dashboard/customer`, `/dashboard/manager`, and `/dashboard/admin` redirect to the matching role dashboard overview.
 
 ## Features
 
@@ -131,7 +131,7 @@ These areas are intentionally not implemented because the project business rules
 - **Review editing/deletion and non-publication moderation states** (reviews are private by default and published only through explicit Admin publication; no Pending/Rejected/Approved review workflow, rating aggregation, or ranking is defined).
 - **Full manager deactivation/session effect policy** beyond Server access checks; confirm approved behavior before relying on it.
 
-Known current UI limitations (not business-rule decisions): Admin package editing covers moderation fields in the UI and does not expose package image or menu-item editing; no dedicated unauthorized page or custom Next.js error boundary is present.
+Known current UI limitations (not business-rule decisions): Admin package editing covers moderation fields in the UI and does not expose package image or menu-item editing; no custom Next.js error boundary is present.
 
 ## Architecture and repository responsibilities
 
@@ -196,7 +196,7 @@ Open the local URL printed by Next.js. To exercise authenticated flows, the Serv
 | `npm run build` | Create a production build (`next build`). |
 | `npm run start` | Serve the production build (`next start`). |
 | `npm run lint` | Run ESLint (`eslint`). |
-| `npm test` | Run lightweight Node tests for auth/profile state, testimonials, and Stripe payment return/redirect helpers. |
+| `npm test` | Run lightweight Node tests for auth/profile state, testimonials, dashboard routes, and Stripe payment return/redirect helpers. |
 | `npx tsc --noEmit` | Optional TypeScript verification (no build output). |
 
 ## Environment variables (names and purposes only)
