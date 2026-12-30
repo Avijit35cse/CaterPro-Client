@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default async function CustomerPackagesPage() {
-  const result = await getPackages({ sort: "createdAtDesc", limit: "100" });
+  const result = await getPackages({ sort: "createdAtDesc", limit: "50" });
 
   return (
     <div className="space-y-8">
