@@ -146,7 +146,10 @@ export default function CustomerDashboardPage() {
           buckets={data.eventProgressDistribution}
         />
       </div>
-      <MonthlyRevenueChart buckets={data.monthlyRevenue} />
+      <MonthlyRevenueChart
+        buckets={data.monthlyRevenue}
+        title="Verified payments by month"
+      />
     </div>
   );
 }

@@ -130,9 +130,13 @@ type MonthlyRevenueChartProps = {
     readonly revenueReceived: string;
     readonly successfulTransactions: number;
   }[];
+  readonly title?: string;
 };
 
-export function MonthlyRevenueChart({ buckets }: MonthlyRevenueChartProps) {
+export function MonthlyRevenueChart({
+  buckets,
+  title = "Verified monthly revenue",
+}: MonthlyRevenueChartProps) {
   const titleId = useId();
   const max = Math.max(
     1,
@@ -148,7 +152,7 @@ export function MonthlyRevenueChart({ buckets }: MonthlyRevenueChartProps) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 id={titleId} className="font-serif text-xl font-normal tracking-[0.02em] text-[#442E13]">
-            Verified monthly revenue
+            {title}
           </h3>
           <p className="mt-1 text-xs leading-5 text-[#675A4A]">
             Backend-verified successful payments by month.
@@ -199,7 +203,7 @@ export function MonthlyRevenueChart({ buckets }: MonthlyRevenueChartProps) {
 
           <ul
             className="mt-4 grid gap-2.5 sm:grid-cols-2"
-            aria-label="Verified monthly revenue data summary"
+            aria-label={`${title} data summary`}
           >
             {buckets.map((bucket) => {
               const amount = Number(bucket.revenueReceived) || 0;
