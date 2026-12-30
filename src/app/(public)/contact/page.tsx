@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ContactForm } from "@/components/contact/contact-form";
 import { CONTACT_INFO, CONTACT_LINKS } from "@/lib/contact-info";
 import {
   ArrowRightIcon,
@@ -164,14 +165,7 @@ export default function ContactPage() {
             </a>
           </div>
 
-          <div className="status-note mt-7 flex gap-3" role="note">
-            <MailIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#F3AE58]" />
-            <p>
-              <strong>Online message form is not connected yet.</strong> No message is collected
-              through this page until a supported backend inbox is configured. Use email, phone,
-              or WhatsApp above to reach us directly.
-            </p>
-          </div>
+          <ContactForm />
         </aside>
       </section>
     </main>

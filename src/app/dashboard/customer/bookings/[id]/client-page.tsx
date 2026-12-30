@@ -14,6 +14,7 @@ import { useToast } from "@/components/ui/toast-provider";
 import { describeApiError } from "@/lib/api-client";
 import {
   cancelBooking,
+  downloadBookingQuotation,
   getBookingById,
   getBookingPaymentAttempts,
   initiatePayment,
@@ -132,6 +133,30 @@ function BookingDetailContent({ bookingId }: { readonly bookingId: string }) {
       description: "Complete payment on Stripe; your booking updates after backend confirmation.",
     });
     window.location.assign(checkoutUrl);
+  }
+
+  async function handleDownloadQuotation() {
+    setPendingAction("quotation");
+    const result = await downloadBookingQuotation(bookingId);
+    setPendingAction(null);
+    if (!result.ok) {
+      showToast({
+        tone: "error",
+        title: "Quotation download failed",
+        description: describeApiError(result),
+      });
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(result.data);
+    const anchor = document.createElement("a");
+    anchor.href = objectUrl;
+    anchor.download = `CaterPro-Quotation-${booking!.bookingReference}.pdf`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(objectUrl);
+    showToast({ tone: "success", title: "Quotation PDF downloaded" });
   }
 
   async function handleReportIssue(event: FormEvent<HTMLFormElement>) {
@@ -262,6 +287,17 @@ function BookingDetailContent({ bookingId }: { readonly bookingId: string }) {
               busy={pendingAction === "cancel"}
               onConfirm={handleCancel}
             />
+          )}
+          {booking.bookingStatus === "Confirmed" && (
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={pendingAction === "quotation"}
+              onClick={() => void handleDownloadQuotation()}
+            >
+              {pendingAction === "quotation" && <SpinnerIcon className="h-4 w-4 animate-spin" />}
+              Download quotation PDF
+            </button>
           )}
           {isEligibleForPayment && (
             <button

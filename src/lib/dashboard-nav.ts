@@ -31,6 +31,7 @@ export const DASHBOARD_NAV: Record<DashboardRole, DashboardNavConfig> = {
       { label: "Overview", href: "/dashboard/customer/dashboard", group: "Workspace" },
       { label: "Explore packages", href: "/dashboard/customer/packages", group: "Workspace" },
       { label: "My bookings", href: "/dashboard/customer/bookings", group: "Workspace" },
+      { label: "My wishlist", href: "/dashboard/customer/wishlist", group: "Workspace" },
       { label: "Payment history", href: "/dashboard/customer/payments", group: "Workspace" },
       { label: "My reviews", href: "/dashboard/customer/reviews", group: "Account" },
       { label: "Notifications", href: "/dashboard/customer/notifications", group: "Account" },

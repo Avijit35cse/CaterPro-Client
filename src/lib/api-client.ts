@@ -180,6 +180,53 @@ export function getApi<T>(
   return apiRequest<T>(path, { ...options, method: "GET" });
 }
 
+/** Fetches an authenticated binary document (for example a Server-generated PDF). */
+export async function getApiFile(
+  path: string,
+  options: { readonly authenticated?: boolean } = {},
+): Promise<ApiResult<Blob>> {
+  const { authenticated = true } = options;
+
+  try {
+    const headers: Record<string, string> = {
+      Accept: "application/pdf, application/octet-stream",
+    };
+    if (authenticated) {
+      const token = await getAuthToken();
+      if (!token) {
+        return {
+          ok: false,
+          status: 401,
+          code: "UNAUTHORIZED",
+          message: "Your session is unavailable. Please log in again.",
+        };
+      }
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    const response = await fetch(buildUrl(path), {
+      method: "GET",
+      headers,
+      credentials: "include",
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      const payload: unknown = await response.json().catch(() => null);
+      return parseErrorPayload(payload, response.status);
+    }
+
+    return { ok: true, data: await response.blob() };
+  } catch {
+    return {
+      ok: false,
+      status: 0,
+      code: "NETWORK_ERROR",
+      message: "Could not reach the CaterPro service. Please try again.",
+    };
+  }
+}
+
 export function postApi<T>(
   path: string,
   body?: unknown,

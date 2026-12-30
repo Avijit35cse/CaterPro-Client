@@ -3,9 +3,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookingRequestForm } from "@/components/packages/booking-request-form";
+import { WishlistToggleButton } from "@/components/wishlist/wishlist-toggle-button";
 import { ArrowRightIcon, CheckIcon, LocationIcon, PhoneIcon } from "@/components/ui/icons";
 import { CatalogMessage } from "@/components/ui/catalog-states";
 import { formatCatalogPrice, getPackageById } from "@/lib/catalog-client";
+import { normalizeCaterManagerBusinessName } from "@/lib/business-branding";
 import { resolvePackageImages } from "@/lib/package-images";
 
 export const dynamic = "force-dynamic";
@@ -62,6 +64,12 @@ export default async function PackageDetailPage({ params }: PackageDetailPagePro
   const primaryImage = images[0];
   const otherImages = images.slice(1);
   const business = pkg.managerBusinessInfo;
+  const businessName = business
+    ? normalizeCaterManagerBusinessName(business.businessName ?? business.managerName)
+    : null;
+  const managerName = business
+    ? normalizeCaterManagerBusinessName(business.managerName)
+    : null;
 
   return (
     <main id="main-content" className="min-w-0 bg-[#F2EADA]">
@@ -173,6 +181,9 @@ export default async function PackageDetailPage({ params }: PackageDetailPagePro
                   minimumGuestCount={pkg.minimumGuestCount}
                   availabilityStatus={pkg.availabilityStatus}
                 />
+                <div className="mt-4">
+                  <WishlistToggleButton packageId={pkg.id} />
+                </div>
               </div>
             </div>
 
@@ -186,9 +197,9 @@ export default async function PackageDetailPage({ params }: PackageDetailPagePro
               {business ? (
                 <div className="mt-4 min-w-0 space-y-2 text-sm leading-7 text-[#675A4A]">
                   <p className="break-words font-semibold text-[#442E13]">
-                    {business.businessName ?? business.managerName}
+                    {businessName}
                   </p>
-                  {business.businessName ? <p>Manager: {business.managerName}</p> : null}
+                  {business.businessName ? <p>Manager: {managerName}</p> : null}
                   {business.description ? <p className="break-words">{business.description}</p> : null}
                   {business.contactNumber ? (
                     <p className="flex items-start gap-2 break-words">

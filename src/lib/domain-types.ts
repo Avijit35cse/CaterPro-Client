@@ -119,6 +119,31 @@ export type AdminBookingDetailDto = BookingDto & {
   readonly paymentAttempts: readonly PaymentAttemptDto[];
 };
 
+export type WishlistPackageDto = {
+  readonly id: string;
+  readonly name: string;
+  readonly shortDescription: string;
+  readonly categoryId: string;
+  readonly category: string;
+  readonly pricePerPerson: string;
+  readonly minimumGuestCount: number;
+  readonly image: string | null;
+  readonly availabilityStatus: PackageAvailabilityStatus;
+};
+
+export type WishlistItemDto = {
+  readonly packageId: string;
+  readonly savedAt: string;
+  readonly package: WishlistPackageDto | null;
+  readonly unavailableReason?: string;
+};
+
+export type WishlistAddResultDto = {
+  readonly packageId: string;
+  readonly saved: boolean;
+  readonly alreadySaved: boolean;
+};
+
 export type BookingIssueStatus = "Open" | "Resolved";
 
 export type BookingIssueStatusHistoryEntryDto = {

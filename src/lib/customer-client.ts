@@ -1,4 +1,4 @@
-import { getApi, patchApi, postApi, type ApiResult } from "@/lib/api-client";
+import { deleteApi, getApi, getApiFile, patchApi, postApi, type ApiResult } from "@/lib/api-client";
 import type {
   BookingCreatedDto,
   BookingDto,
@@ -9,6 +9,8 @@ import type {
   PaymentInitiationDto,
   ProfileDto,
   ReviewDto,
+  WishlistAddResultDto,
+  WishlistItemDto,
 } from "@/lib/domain-types";
 
 export type CustomerBookingFilters = {
@@ -62,6 +64,14 @@ export function getBookingById(
   bookingId: string,
 ): Promise<ApiResult<BookingDto>> {
   return getApi<BookingDto>(`/api/v1/bookings/${encodeURIComponent(bookingId)}`);
+}
+
+export function downloadBookingQuotation(
+  bookingId: string,
+): Promise<ApiResult<Blob>> {
+  return getApiFile(
+    `/api/v1/bookings/${encodeURIComponent(bookingId)}/quotation.pdf`,
+  );
 }
 
 export function cancelBooking(
@@ -148,6 +158,27 @@ export function requestManagerAccess(): Promise<ApiResult<{
   submittedAt: string;
 }>> {
   return postApi("/api/v1/manager-access-requests", {});
+}
+
+export function getWishlist(): Promise<ApiResult<WishlistItemDto[]>> {
+  return getApi<WishlistItemDto[]>("/api/v1/customers/me/wishlist");
+}
+
+export function addToWishlist(
+  packageId: string,
+): Promise<ApiResult<WishlistAddResultDto>> {
+  return postApi<WishlistAddResultDto>(
+    "/api/v1/customers/me/wishlist",
+    { packageId },
+  );
+}
+
+export function removeFromWishlist(
+  packageId: string,
+): Promise<ApiResult<unknown>> {
+  return deleteApi(
+    `/api/v1/customers/me/wishlist/${encodeURIComponent(packageId)}`,
+  );
 }
 
 export function getAiChatReply(input: {
