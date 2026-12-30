@@ -1,5 +1,6 @@
 "use client";
 
+import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
 type AnimatedStatProps = {
@@ -18,6 +19,7 @@ export function AnimatedStat({
   tone = "light",
 }: AnimatedStatProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const reduceMotion = useReducedMotion();
   const [display, setDisplay] = useState(0);
   const [started, setStarted] = useState(false);
 
@@ -64,8 +66,12 @@ export function AnimatedStat({
   const dark = tone === "dark";
 
   return (
-    <div
+    <motion.div
       ref={ref}
+      initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+      whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.35 }}
+      transition={{ duration: 0.55, ease: "easeOut" }}
       className={`anika-stat-card rounded-[0.875rem] border p-5 sm:p-6 ${
         dark
           ? "border-[#F3AE58]/25 bg-[#442E13] text-[#F2EADA]"
@@ -101,6 +107,6 @@ export function AnimatedStat({
         }`}
         aria-hidden="true"
       />
-    </div>
+    </motion.div>
   );
 }
