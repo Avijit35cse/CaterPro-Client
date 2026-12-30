@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import Image from "next/image";
 import { useMemo, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { ConfirmationDialog } from "@/components/dashboard/confirmation-dialog";
@@ -25,6 +26,7 @@ import type {
   UserSummaryDto,
 } from "@/lib/domain-types";
 import { formatBdt } from "@/lib/format";
+import { resolvePackageImages } from "@/lib/package-images";
 import { useApiResource } from "@/lib/use-api-resource";
 
 const PAGE_SIZE = 12;
@@ -36,6 +38,52 @@ type Filters = {
   readonly minPrice?: string;
   readonly maxPrice?: string;
 };
+
+type DraftAdminMenuItem = {
+  readonly key: string;
+  readonly menuItemId?: string;
+  name: string;
+  foodCategory: string;
+  description: string;
+  imageUrl: string;
+  price: string;
+};
+
+function normalizeHttpUrl(value: string): string | null {
+  const trimmed = value.trim();
+  if (
+    trimmed === "" ||
+    /[\u0000-\u001F\u007F]/.test(trimmed) ||
+    !/^https?:\/\//i.test(trimmed)
+  ) {
+    return null;
+  }
+
+  try {
+    const url = new URL(trimmed);
+    if (
+      (url.protocol !== "http:" && url.protocol !== "https:") ||
+      url.hostname.length === 0
+    ) {
+      return null;
+    }
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
+function toDraftMenuItems(pkg: PackageDto): DraftAdminMenuItem[] {
+  return pkg.menuItems.map((item, index) => ({
+    key: item.menuItemId || `existing-${index}`,
+    ...(item.menuItemId ? { menuItemId: item.menuItemId } : {}),
+    name: item.name,
+    foodCategory: item.foodCategory,
+    description: item.description ?? "",
+    imageUrl: item.imageUrl ?? "",
+    price: item.price ?? "",
+  }));
+}
 
 function displayMoney(value: string): string {
   const n = Number(value);
@@ -70,6 +118,8 @@ export default function AdminPackagesClientPage() {
   const [editMinGuests, setEditMinGuests] = useState("");
   const [editCategoryId, setEditCategoryId] = useState("");
   const [editAdditional, setEditAdditional] = useState("");
+  const [editImagesText, setEditImagesText] = useState("");
+  const [editMenuItems, setEditMenuItems] = useState<DraftAdminMenuItem[]>([]);
   const [editFeatured, setEditFeatured] = useState(false);
   const [editVisibility, setEditVisibility] = useState<PackageVisibility>("Visible");
 
@@ -143,12 +193,46 @@ export default function AdminPackagesClientPage() {
     setEditMinGuests(String(pkg.minimumGuestCount));
     setEditCategoryId(pkg.categoryId);
     setEditAdditional(pkg.additionalInformation ?? "");
+    setEditImagesText(pkg.images.join("\n"));
+    setEditMenuItems(toDraftMenuItems(pkg));
     setEditFeatured(pkg.isFeatured === true);
     setEditVisibility(pkg.visibility);
   }
 
   function closeEdit() {
     setEdit(null);
+  }
+
+  function addEditMenuItem() {
+    setEditMenuItems((items) =>
+      items.length >= 100
+        ? items
+        : [
+            ...items,
+            {
+              key: `admin-draft-${Date.now()}-${items.length}`,
+              name: "",
+              foodCategory: "",
+              description: "",
+              imageUrl: "",
+              price: "",
+            },
+          ],
+    );
+  }
+
+  function updateEditMenuItem(
+    key: string,
+    field: "name" | "foodCategory" | "description" | "imageUrl" | "price",
+    value: string,
+  ) {
+    setEditMenuItems((items) =>
+      items.map((item) => (item.key === key ? { ...item, [field]: value } : item)),
+    );
+  }
+
+  function removeEditMenuItem(key: string) {
+    setEditMenuItems((items) => items.filter((item) => item.key !== key));
   }
 
   async function handleUpdate(event: FormEvent<HTMLFormElement>) {
@@ -165,6 +249,106 @@ export default function AdminPackagesClientPage() {
       return;
     }
 
+    const imageLines = editImagesText
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean);
+    if (imageLines.length === 0 || imageLines.length > 12) {
+      showToast({
+        tone: "error",
+        title: "Add between 1 and 12 package image URLs",
+      });
+      return;
+    }
+    const normalizedImages = imageLines.map(normalizeHttpUrl);
+    const invalidImageIndex = normalizedImages.findIndex((url) => url === null);
+    if (invalidImageIndex >= 0) {
+      showToast({
+        tone: "error",
+        title: "Invalid package image URL",
+        description: `Image URL ${invalidImageIndex + 1} must be a valid HTTP or HTTPS URL.`,
+      });
+      return;
+    }
+    const images = normalizedImages as string[];
+
+    const menuPayload = editMenuItems.map((item) => ({
+      ...(item.menuItemId ? { menuItemId: item.menuItemId } : {}),
+      name: item.name.trim(),
+      foodCategory: item.foodCategory.trim(),
+      description: item.description.trim(),
+      ...(item.imageUrl.trim() ? { imageUrl: item.imageUrl.trim() } : {}),
+      price: item.price.trim(),
+    }));
+    if (menuPayload.length === 0 || menuPayload.length > 100) {
+      showToast({
+        tone: "error",
+        title: "Add between 1 and 100 menu items",
+      });
+      return;
+    }
+    const invalidMenuIndex = menuPayload.findIndex(
+      (item) => !item.name || !item.description || !item.foodCategory,
+    );
+    if (invalidMenuIndex >= 0) {
+      showToast({
+        tone: "error",
+        title: `Menu item ${invalidMenuIndex + 1} is incomplete`,
+        description: "Each menu item requires a name, description, and food category.",
+      });
+      return;
+    }
+    const invalidMenuImageIndex = menuPayload.findIndex(
+      (item) => item.imageUrl !== undefined && normalizeHttpUrl(item.imageUrl) === null,
+    );
+    if (invalidMenuImageIndex >= 0) {
+      showToast({
+        tone: "error",
+        title: "Invalid menu item image URL",
+        description: `Menu item ${invalidMenuImageIndex + 1} image URL must be a valid HTTP or HTTPS URL.`,
+      });
+      return;
+    }
+    const normalizedMenuPayload = menuPayload.map((item) => ({
+      ...item,
+      ...(item.imageUrl !== undefined
+        ? { imageUrl: normalizeHttpUrl(item.imageUrl) ?? item.imageUrl }
+        : {}),
+    }));
+    const invalidMenuPriceIndex = menuPayload.findIndex(
+      (item) =>
+        item.price !== "" &&
+        (!/^\d{1,12}(?:\.\d{1,4})?$/.test(item.price) || Number(item.price) <= 0),
+    );
+    if (invalidMenuPriceIndex >= 0) {
+      showToast({
+        tone: "error",
+        title: "Invalid menu item price",
+        description: `Menu item ${invalidMenuPriceIndex + 1} price must be a positive decimal with at most 4 decimal places, or left blank.`,
+      });
+      return;
+    }
+
+    const currentImages = edit.images;
+    const imagesChanged =
+      images.length !== currentImages.length ||
+      images.some((url, index) => url !== currentImages[index]);
+    const currentMenuItems = edit.menuItems;
+    const menuItemsChanged =
+      normalizedMenuPayload.length !== currentMenuItems.length ||
+      normalizedMenuPayload.some((item, index) => {
+        const current = currentMenuItems[index];
+        if (!current) return true;
+        return (
+          (item.menuItemId ?? "") !== current.menuItemId ||
+          item.name !== current.name ||
+          item.foodCategory !== current.foodCategory ||
+          item.description !== current.description ||
+          (item.imageUrl ?? "") !== (current.imageUrl ?? "") ||
+          item.price !== (current.price ?? "")
+        );
+      });
+
     const currentAdditional = edit.additionalInformation ?? "";
     const nextAdditional = editAdditional.trim();
 
@@ -176,6 +360,8 @@ export default function AdminPackagesClientPage() {
     if (minGuests !== edit.minimumGuestCount) input.minimumGuestCount = minGuests;
     if (editCategoryId !== edit.categoryId) input.categoryId = editCategoryId;
     if (nextAdditional !== currentAdditional) input.additionalInformation = nextAdditional;
+    if (imagesChanged) input.images = images;
+    if (menuItemsChanged) input.menuItems = normalizedMenuPayload;
     if (editFeatured !== (edit.isFeatured === true)) input.isFeatured = editFeatured;
     if (editVisibility !== edit.visibility) input.visibility = editVisibility;
 
@@ -434,6 +620,141 @@ export default function AdminPackagesClientPage() {
               </FormField>
             </div>
             <div className="sm:col-span-2">
+              <FormField
+                id="edit-package-images"
+                label="Image URLs (one per line)"
+                hint="1 to 12 valid HTTP or HTTPS URLs. Catalog display only; existing booking pricing snapshots remain immutable."
+              >
+                <textarea
+                  id="edit-package-images"
+                  className="field-input min-h-[6rem]"
+                  value={editImagesText}
+                  disabled={busyId === edit.id}
+                  placeholder="https://example.com/catering-1.jpg"
+                  onChange={(e) => setEditImagesText(e.target.value)}
+                />
+              </FormField>
+            </div>
+            <div className="sm:col-span-2 space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="field-label">Menu items</p>
+                  <p className="field-hint mt-1">
+                    Embedded menu items (1 to 100). Item prices are informational only and never
+                    change the fixed package price per person or historical booking snapshots.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="btn-secondary w-fit"
+                  disabled={busyId === edit.id || editMenuItems.length >= 100}
+                  onClick={addEditMenuItem}
+                >
+                  Add menu item
+                </button>
+              </div>
+              {editMenuItems.length === 0 ? (
+                <p className="text-sm text-ink-muted">
+                  No menu items. Add at least one menu item before saving.
+                </p>
+              ) : (
+                <ul className="space-y-3">
+                  {editMenuItems.map((item, index) => (
+                    <li
+                      key={item.key}
+                      className="rounded-xl border border-line bg-[#F8F1E5] p-4"
+                    >
+                      <div className="mb-3 flex items-center justify-between gap-3">
+                        <span className="text-xs font-bold uppercase tracking-[0.08em] text-ink-muted">
+                          Menu item {index + 1}
+                        </span>
+                        <button
+                          type="button"
+                          className="text-xs font-semibold text-[#DE6F6F] hover:underline"
+                          disabled={busyId === edit.id}
+                          onClick={() => removeEditMenuItem(item.key)}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <FormField id={`edit-menu-name-${item.key}`} label="Name">
+                          <input
+                            id={`edit-menu-name-${item.key}`}
+                            className="field-input"
+                            maxLength={200}
+                            value={item.name}
+                            disabled={busyId === edit.id}
+                            onChange={(e) =>
+                              updateEditMenuItem(item.key, "name", e.target.value)
+                            }
+                          />
+                        </FormField>
+                        <FormField id={`edit-menu-category-${item.key}`} label="Food category">
+                          <input
+                            id={`edit-menu-category-${item.key}`}
+                            className="field-input"
+                            maxLength={120}
+                            value={item.foodCategory}
+                            disabled={busyId === edit.id}
+                            onChange={(e) =>
+                              updateEditMenuItem(item.key, "foodCategory", e.target.value)
+                            }
+                          />
+                        </FormField>
+                        <FormField id={`edit-menu-description-${item.key}`} label="Description">
+                          <input
+                            id={`edit-menu-description-${item.key}`}
+                            className="field-input"
+                            maxLength={1000}
+                            value={item.description}
+                            disabled={busyId === edit.id}
+                            onChange={(e) =>
+                              updateEditMenuItem(item.key, "description", e.target.value)
+                            }
+                          />
+                        </FormField>
+                        <FormField
+                          id={`edit-menu-image-${item.key}`}
+                          label="Image URL (optional)"
+                        >
+                          <input
+                            id={`edit-menu-image-${item.key}`}
+                            type="url"
+                            className="field-input"
+                            maxLength={1000}
+                            value={item.imageUrl}
+                            disabled={busyId === edit.id}
+                            onChange={(e) =>
+                              updateEditMenuItem(item.key, "imageUrl", e.target.value)
+                            }
+                          />
+                        </FormField>
+                        <FormField
+                          id={`edit-menu-price-${item.key}`}
+                          label="Item price (BDT, informational)"
+                          hint="Optional. Does not affect package price per person."
+                        >
+                          <input
+                            id={`edit-menu-price-${item.key}`}
+                            type="number"
+                            min={0}
+                            step="any"
+                            className="field-input"
+                            value={item.price}
+                            disabled={busyId === edit.id}
+                            onChange={(e) =>
+                              updateEditMenuItem(item.key, "price", e.target.value)
+                            }
+                          />
+                        </FormField>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div className="sm:col-span-2">
               <label className="flex items-start gap-3 text-sm text-ink">
                 <input
                   type="checkbox"
@@ -474,7 +795,8 @@ export default function AdminPackagesClientPage() {
             </div>
           </form>
           <p className="field-hint mt-4">
-            Images and menu items are shown in package details and are not edited here to avoid accidental data loss; the API supports them but this screen limits edits to common moderation fields.
+            Images and menu items are validated by the existing Admin package API. Changes update
+            the live catalog only; existing booking pricing snapshots remain immutable.
           </p>
         </section>
       )}
@@ -538,7 +860,27 @@ export default function AdminPackagesClientPage() {
             </div>
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">Additional information</p>
-              <p className="mt-1 whitespace-pre-wrap text-sm leading-7 text-ink">{selected.additionalInformation || "—"}</p>
+              <p className="mt-1 whitespace-pre-wrap text-sm leading-7 text-ink">{selected.additionalInformation || "-"}</p>
+            </div>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">Package images</p>
+              <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {resolvePackageImages(selected.id, selected.images).map((src, index) => (
+                  <div
+                    key={`${src}-${index}`}
+                    className="relative aspect-[4/3] overflow-hidden rounded-lg border border-line bg-[#F2EADA]"
+                  >
+                    <Image
+                      src={src}
+                      alt={`${selected.name} package image ${index + 1}`}
+                      fill
+                      unoptimized
+                      sizes="(max-width: 640px) 50vw, 240px"
+                      className="object-cover"
+                    />
+                  </div>
+                ))}
+              </div>
             </div>
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">Menu items</p>

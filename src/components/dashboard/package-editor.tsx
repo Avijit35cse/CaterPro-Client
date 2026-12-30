@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { DashboardError, DashboardLoading } from "@/components/dashboard/dashboard-states";
@@ -9,6 +10,7 @@ import { useToast } from "@/components/ui/toast-provider";
 import { describeApiError, getApi } from "@/lib/api-client";
 import type { PublicCategory } from "@/lib/catalog-client";
 import type { PackageAvailabilityStatus, PackageDto } from "@/lib/domain-types";
+import { resolvePackageImage } from "@/lib/package-images";
 import {
   createManagerPackage,
   updateManagerPackage,
@@ -104,6 +106,16 @@ export function PackageEditor({ mode, packageId, initial }: PackageEditorProps) 
     return <DashboardError message={categoriesResource.error} onRetry={() => void categoriesResource.reload()} />;
   }
   const categories = categoriesResource.data ?? [];
+  const previewImages = imagesText
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((url) =>
+      url.startsWith("/images/") || normalizeHttpUrl(url) !== null
+        ? resolvePackageImage(packageId ?? "", url) ?? url
+        : null,
+    )
+    .filter((url): url is string => url !== null);
 
   function addMenuItem() {
     setMenuItems((items) => [
@@ -394,17 +406,38 @@ export function PackageEditor({ mode, packageId, initial }: PackageEditorProps) 
             Admin can hide or show a package; this control is read-only for Catering Managers.
           </div>
 
-          <FormField id="pkg-images" label="Image URLs (one per line)">
-            <textarea
-              id="pkg-images"
-              rows={3}
-              className="field-input"
-              value={imagesText}
-              disabled={saving}
-              placeholder="https://example.com/catering-1.jpg"
-              onChange={(e) => setImagesText(e.target.value)}
-            />
-          </FormField>
+          <div className="sm:col-span-2 space-y-3">
+            <FormField id="pkg-images" label="Image URLs (one per line)">
+              <textarea
+                id="pkg-images"
+                rows={3}
+                className="field-input"
+                value={imagesText}
+                disabled={saving}
+                placeholder="https://example.com/catering-1.jpg"
+                onChange={(e) => setImagesText(e.target.value)}
+              />
+            </FormField>
+            {previewImages.length > 0 ? (
+              <div className="grid gap-3 sm:grid-cols-3" aria-label="Package image previews">
+                {previewImages.map((src, index) => (
+                  <div
+                    key={`${src}-${index}`}
+                    className="relative aspect-[4/3] overflow-hidden rounded-[0.75rem] border border-line bg-[#F2EADA]"
+                  >
+                    <Image
+                      src={src}
+                      alt={`Package image ${index + 1} preview`}
+                      fill
+                      unoptimized
+                      sizes="(max-width: 640px) 100vw, 220px"
+                      className="object-cover"
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </div>
 
           <div className="sm:col-span-2">
             <FormField
