@@ -9,6 +9,7 @@ import {
   addMonths,
   confirmedEventsInRange,
   eventsForDay,
+  getManagerCalendarDateFilters,
   getMonthGrid,
   getWeekDays,
   startOfWeek,
@@ -85,6 +86,55 @@ test("manager calendar builds UTC month and week ranges", () => {
     start: "2026-12-28",
     end: "2027-01-03",
   });
+});
+
+test("manager calendar query filters use timezone-aware UTC ranges for month, week, and list views", () => {
+  const today = "2026-12-31";
+
+  assert.deepEqual(getManagerCalendarDateFilters("month", today, today), {
+    eventDateFrom: "2026-12-31T00:00:00.000Z",
+    eventDateTo: "2026-12-31T23:59:59.999Z",
+  });
+  assert.deepEqual(getManagerCalendarDateFilters("week", today, today), {
+    eventDateFrom: "2026-12-31T00:00:00.000Z",
+    eventDateTo: "2027-01-03T23:59:59.999Z",
+  });
+  assert.deepEqual(getManagerCalendarDateFilters("list", today, today), {
+    eventDateFrom: "2026-12-31T00:00:00.000Z",
+  });
+
+  assert.deepEqual(
+    getManagerCalendarDateFilters("month", addMonths(today, 1), today),
+    {
+      eventDateFrom: "2027-01-01T00:00:00.000Z",
+      eventDateTo: "2027-01-31T23:59:59.999Z",
+    },
+  );
+  assert.deepEqual(
+    getManagerCalendarDateFilters("week", "2027-01-07", today),
+    {
+      eventDateFrom: "2027-01-04T00:00:00.000Z",
+      eventDateTo: "2027-01-10T23:59:59.999Z",
+    },
+  );
+});
+
+test("manager calendar previous navigation stays clamped to today and API query values keep UTC dates", () => {
+  const today = "2026-12-31";
+  const previousMonth = addMonths(today, -1);
+  const previousMonthFilters = getManagerCalendarDateFilters("month", previousMonth, today);
+  assert.deepEqual(previousMonthFilters, {
+    eventDateFrom: "2026-12-31T00:00:00.000Z",
+    eventDateTo: "2026-12-31T23:59:59.999Z",
+  });
+
+  const nextMonthFilters = getManagerCalendarDateFilters("month", "2027-01-31", today);
+  const params = new URLSearchParams(nextMonthFilters);
+  const isoDateTimeWithZone = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+  assert.equal(params.get("eventDateFrom"), "2027-01-01T00:00:00.000Z");
+  assert.equal(params.get("eventDateTo"), "2027-01-31T23:59:59.999Z");
+  assert.match(params.get("eventDateFrom") ?? "", isoDateTimeWithZone);
+  assert.match(params.get("eventDateTo") ?? "", isoDateTimeWithZone);
 });
 
 test("manager calendar includes only confirmed events in range and day buckets", () => {

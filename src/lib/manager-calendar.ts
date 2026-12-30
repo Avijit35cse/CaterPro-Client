@@ -161,3 +161,41 @@ export function weekRangeForCalendar(anchorDay: string): { readonly start: strin
   const days = getWeekDays(anchorDay);
   return { start: days[0]!, end: days[6]! };
 }
+
+export function toUtcDayStartIso(day: string): string {
+  return `${day}T00:00:00.000Z`;
+}
+
+export function toUtcDayEndIso(day: string): string {
+  return `${day}T23:59:59.999Z`;
+}
+
+export interface ManagerCalendarDateFilters {
+  readonly eventDateFrom: string;
+  readonly eventDateTo?: string;
+}
+
+/**
+ * Builds timezone-aware query values for the existing Manager bookings API
+ * while keeping all range calculations on UTC calendar dates.
+ */
+export function getManagerCalendarDateFilters(
+  view: ManagerCalendarView,
+  anchorDay: string,
+  today: string,
+): ManagerCalendarDateFilters {
+  if (view === "list") {
+    return { eventDateFrom: toUtcDayStartIso(today) };
+  }
+
+  const range = view === "month"
+    ? monthRangeForCalendar(anchorDay)
+    : weekRangeForCalendar(anchorDay);
+  const eventDateFromDay = maxIsoDay(today, range.start);
+  const eventDateToDay = maxIsoDay(eventDateFromDay, range.end);
+
+  return {
+    eventDateFrom: toUtcDayStartIso(eventDateFromDay),
+    eventDateTo: toUtcDayEndIso(eventDateToDay),
+  };
+}

@@ -18,11 +18,11 @@ import {
   formatEventDate,
   formatMonthLabel,
   formatWeekRange,
+  getManagerCalendarDateFilters,
   getMonthGrid,
   getMonthRange,
   getWeekDays,
   isSameMonth,
-  maxIsoDay,
   startOfWeek,
   todayIsoDay,
   type ManagerCalendarView,
@@ -73,26 +73,27 @@ export default function ManagerEventsClientPage() {
   const weekDays = getWeekDays(anchorDay);
   const weekStart = weekDays[0]!;
   const weekEnd = weekDays[6]!;
-  const calendarRange =
-    view === "month"
-      ? monthRange
-      : view === "week"
-        ? { start: weekStart, end: weekEnd }
-        : null;
-  const queryFrom = maxIsoDay(today, calendarRange?.start ?? today);
-  const queryTo = maxIsoDay(queryFrom, calendarRange?.end ?? today);
+  const dateFilters = getManagerCalendarDateFilters(view, anchorDay, today);
 
   const events = useApiResource<BookingDto[]>(
     () =>
       getManagerBookings({
         bookingStatus: "Confirmed",
         ...(eventProgress ? { eventProgress } : {}),
-        eventDateFrom: view === "list" ? today : queryFrom,
+        ...dateFilters,
         ...(view === "list"
           ? { page, limit: PAGE_SIZE }
-          : { eventDateTo: queryTo, page: 1, limit: 100 }),
+          : { page: 1, limit: 100 }),
       }),
-    [eventProgress, page, view, anchorDay, today, queryFrom, queryTo],
+    [
+      eventProgress,
+      page,
+      view,
+      anchorDay,
+      today,
+      dateFilters.eventDateFrom,
+      dateFilters.eventDateTo,
+    ],
     isManager,
   );
 
