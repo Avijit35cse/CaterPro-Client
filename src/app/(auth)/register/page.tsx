@@ -15,26 +15,24 @@ export default function RegisterPage() {
       title="Your next gathering starts here."
       lead="Create a CaterPro account with email or Google to explore packages, request bookings, and follow your event details in one place."
     >
-      <div className="surface-card min-w-0 p-6 sm:p-8">
-        <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-terracotta">
-          Join CaterPro
-        </p>
-        <h2 className="mt-2 font-serif text-3xl font-medium text-forest">Customer registration</h2>
-        <p id="auth-note" className="mt-3 text-sm leading-7 text-ink-muted">
+      <div className="auth-card min-w-0 p-6 sm:p-9">
+        <p className="auth-card-kicker">Join CaterPro</p>
+        <h2 className="auth-card-title">Customer registration</h2>
+        <p id="auth-note" className="auth-card-copy">
           New accounts receive the Customer role by default. Manager and Admin
           roles cannot be selected during registration.
         </p>
         <div className="mt-7">
           <RegisterForm />
         </div>
-        <p className="mt-6 border-t border-line pt-5 text-sm leading-7 text-ink-muted">
+        <p className="auth-card-footer">
           Already have an account?{" "}
-          <Link href="/login" className="font-semibold text-forest underline decoration-terracotta/50 underline-offset-4 hover:text-terracotta">
+          <Link href="/login" className="auth-link">
             Log in
           </Link>
         </p>
       </div>
-      <p className="mt-5 text-center text-xs leading-6 text-ink-muted">
+      <p className="auth-footnote">
         Catering manager access is reviewed separately through the existing
         admin-controlled approval process.
       </p>

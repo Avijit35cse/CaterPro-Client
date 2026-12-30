@@ -1807,247 +1807,440 @@ select {
   }
 }
 
-/* Preserve existing Login and Register page surfaces and branding chrome. */
+/* CaterPro amber authentication experience */
 .brand-mark-legacy {
   display: none !important;
 }
 
-body:has(#main-content > section[aria-label="Account form"]) .brand-mark-logo {
-  display: none !important;
+.auth-page {
+  --auth-amber: #F3AE58;
+  --auth-espresso: #442E13;
+  --auth-cream: #F2EADA;
+  --auth-taupe: #675A4A;
+  --auth-sand: #DBD4C2;
+  --auth-coral: #DE6F6F;
+  --auth-surface: #FFFCF6;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--auth-cream);
+  color: var(--auth-espresso);
 }
 
-body:has(#main-content > section[aria-label="Account form"]) .brand-mark-legacy {
-  display: flex !important;
+.auth-page::before {
+  content: "";
+  position: absolute;
+  top: -8rem;
+  right: -7rem;
+  width: 24rem;
+  height: 24rem;
+  border: 1px solid rgba(243, 174, 88, 0.28);
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 0;
 }
 
-#main-content:has(> section[aria-label="Account form"]) {
-  --paper: #f7f4ec;
-  --paper-strong: #ece7dc;
-  --ink: #252923;
-  --ink-muted: #59615b;
-  --line: #dcd5c8;
-  --brand: #173d32;
-  --brand-dark: #102e26;
-  --brand-soft: #e5ece7;
-  --accent: #c87553;
-  --accent-soft: #f3e5dc;
-  --danger: #b54a3c;
-  --radius: 1.25rem;
-  --shadow: 0 20px 50px rgba(23, 61, 50, 0.08);
-  --font-sans: var(--font-inter), "Segoe UI", sans-serif;
-  --font-serif: var(--font-playfair), Georgia, serif;
-  background: #f7f4ec;
-  color: #252923;
-  font-family: var(--font-sans);
+.auth-page::after {
+  content: "";
+  position: absolute;
+  bottom: -11rem;
+  left: -9rem;
+  width: 27rem;
+  height: 27rem;
+  border-radius: 999px;
+  background: rgba(222, 111, 111, 0.06);
+  pointer-events: none;
+  z-index: 0;
 }
 
-#main-content:has(> section[aria-label="Account form"]) a {
+.auth-page a {
   color: inherit;
 }
 
-#main-content:has(> section[aria-label="Account form"]) ::selection {
-  background: #d9b979;
-  color: #173d32;
+.auth-page ::selection {
+  background: var(--auth-amber);
+  color: var(--auth-espresso);
 }
 
-#main-content:has(> section[aria-label="Account form"]) .surface-card {
-  border-color: var(--line);
-  border-radius: var(--radius);
-  background: #fffdf8;
-  box-shadow: var(--shadow);
+.auth-visual {
+  min-width: 0;
+  background: var(--auth-espresso);
 }
 
-#main-content:has(> section[aria-label="Account form"]) .bg-ivory {
-  background-color: #f7f4ec;
-}
-
-#main-content:has(> section[aria-label="Account form"]) .bg-forest {
-  background-color: #173d32;
-}
-
-#main-content:has(> section[aria-label="Account form"]) .bg-gradient-to-t {
-  background-image: linear-gradient(
-    to top,
-    #173d32 0%,
-    rgba(23, 61, 50, 0.7) 50%,
-    rgba(23, 61, 50, 0.15) 100%
+.auth-visual-overlay {
+  background: linear-gradient(
+    180deg,
+    rgba(68, 46, 19, 0.14) 0%,
+    rgba(68, 46, 19, 0.54) 44%,
+    rgba(45, 29, 11, 0.96) 100%
   );
 }
 
-#main-content:has(> section[aria-label="Account form"]) .text-ivory {
-  color: #f7f4ec;
-}
-
-#main-content:has(> section[aria-label="Account form"]) .text-forest {
-  color: #173d32;
-}
-
-#main-content:has(> section[aria-label="Account form"]) .text-terracotta {
-  color: #c87553;
-}
-
-#main-content:has(> section[aria-label="Account form"]) .hover\:text-terracotta:hover {
-  color: #c87553;
-}
-
-#main-content:has(> section[aria-label="Account form"]) .decoration-terracotta\/50 {
-  text-decoration-color: rgba(200, 117, 83, 0.5);
-}
-
-#main-content:has(> section[aria-label="Account form"]) .bg-gold {
-  background-color: #d9b979;
-}
-
-#main-content:has(> section[aria-label="Account form"]) .text-gold {
-  color: #d9b979;
-}
-
-#main-content:has(> section[aria-label="Account form"]) .btn-primary,
-#main-content:has(> section[aria-label="Account form"]) .btn-secondary {
-  min-height: 3.125rem;
-  padding: 0.85rem 1.5rem;
+.auth-visual-glow {
+  right: -6rem;
+  bottom: -8rem;
+  width: 22rem;
+  height: 22rem;
   border-radius: 999px;
-  font-size: 0.88rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  text-transform: none;
+  background: radial-gradient(circle, rgba(243, 174, 88, 0.34), transparent 68%);
+  opacity: 0.9;
+}
+
+.auth-visual-leaf {
+  top: 5.5rem;
+  right: 1.5rem;
+  width: 5.5rem;
+  height: auto;
+  color: rgba(243, 174, 88, 0.36);
+}
+
+@media (min-width: 1024px) {
+  .auth-visual-leaf {
+    top: 6.5rem;
+    right: 2.5rem;
+    width: 8rem;
+  }
+}
+
+.auth-seal {
   display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid rgba(243, 174, 88, 0.48);
+  border-radius: 999px;
+  background: rgba(45, 29, 11, 0.42);
+  color: var(--auth-cream);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  backdrop-filter: blur(6px);
+}
+
+.auth-seal-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--auth-amber);
+  box-shadow: 0 0 0 4px rgba(243, 174, 88, 0.16);
+}
+
+.auth-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--auth-amber);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.auth-kicker::before {
+  content: "";
+  width: 2rem;
+  height: 1px;
+  background: var(--auth-amber);
+}
+
+.auth-visual-rule {
+  width: 5rem;
+  height: 1px;
+  background: linear-gradient(90deg, var(--auth-amber), var(--auth-coral));
+}
+
+.auth-form-panel {
+  position: relative;
+  background: transparent;
+}
+
+.auth-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--auth-sand);
+  border-radius: 1.35rem;
+  background: var(--auth-surface);
+  box-shadow:
+    0 26px 70px rgba(68, 46, 19, 0.12),
+    0 2px 0 rgba(255, 255, 255, 0.85) inset;
+}
+
+.auth-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--auth-amber), var(--auth-coral) 55%, var(--auth-amber));
+}
+
+.auth-card::after {
+  content: "";
+  position: absolute;
+  top: -4.5rem;
+  right: -4.5rem;
+  width: 11rem;
+  height: 11rem;
+  border: 1px solid rgba(243, 174, 88, 0.22);
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.auth-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.auth-card-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--auth-coral);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.auth-card-kicker::before {
+  content: "";
+  width: 1.4rem;
+  height: 1px;
+  background: var(--auth-amber);
+}
+
+.auth-card-title {
+  margin-top: 0.6rem;
+  color: var(--auth-espresso);
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 4vw, 2.65rem);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+.auth-card-copy {
+  margin-top: 0.75rem;
+  color: var(--auth-taupe);
+  font-size: 0.9rem;
+  line-height: 1.8;
+}
+
+.auth-card-footer {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--auth-sand);
+  padding-top: 1.15rem;
+  color: var(--auth-taupe);
+  font-size: 0.88rem;
+  line-height: 1.8;
+}
+
+.auth-link {
+  color: var(--auth-espresso) !important;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: rgba(222, 111, 111, 0.6);
+  text-underline-offset: 4px;
+  transition: color 160ms ease, text-decoration-color 160ms ease;
+}
+
+.auth-link:hover {
+  color: var(--auth-coral) !important;
+  text-decoration-color: var(--auth-amber);
+}
+
+.auth-footnote {
+  margin-top: 1.25rem;
+  text-align: center;
+  color: var(--auth-taupe);
+  font-size: 0.74rem;
+  line-height: 1.7;
+}
+
+.auth-page .btn-primary,
+.auth-page .btn-secondary {
+  display: inline-flex;
+  min-height: 3.1rem;
   align-items: center;
   justify-content: center;
   gap: 0.55rem;
-  transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    color 0.2s ease,
-    transform 0.2s ease;
-  white-space: nowrap;
-}
-
-#main-content:has(> section[aria-label="Account form"]) .btn-primary {
-  border-color: #173d32;
-  background: #173d32;
-  box-shadow: 0 8px 20px rgba(23, 61, 50, 0.14);
-  color: #fff;
-}
-
-#main-content:has(> section[aria-label="Account form"]) .btn-primary:hover {
-  border-color: #c87553;
-  background: #c87553;
-  box-shadow: 0 10px 24px rgba(200, 117, 83, 0.2);
-  transform: translateY(-1px);
-  color: #fff;
-}
-
-#main-content:has(> section[aria-label="Account form"]) .btn-secondary {
-  border-color: #b9b2a6;
-  background: transparent;
-  color: var(--ink);
-}
-
-#main-content:has(> section[aria-label="Account form"]) .btn-secondary:hover {
-  border-color: #173d32;
-  background: #fffdf8;
-  color: #173d32;
-  transform: translateY(-1px);
-}
-
-#main-content:has(> section[aria-label="Account form"]) .field-label {
-  margin-bottom: 0.45rem;
-  display: block;
-  color: var(--ink);
-  font-size: 0.78rem;
-  font-weight: 600;
+  border-radius: 999px;
+  padding: 0.85rem 1.5rem;
+  font-size: 0.86rem;
+  font-weight: 700;
   letter-spacing: 0.02em;
-  text-transform: none;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
 }
 
-#main-content:has(> section[aria-label="Account form"]) .field-input {
+.auth-page .btn-primary {
+  border-color: var(--auth-amber);
+  background: var(--auth-amber);
+  color: var(--auth-espresso);
+  box-shadow: 0 12px 26px rgba(243, 174, 88, 0.28);
+}
+
+.auth-page .btn-primary:hover {
+  border-color: var(--auth-espresso);
+  background: var(--auth-espresso);
+  color: var(--auth-cream);
+  box-shadow: 0 16px 34px rgba(68, 46, 19, 0.24);
+  transform: translateY(-2px);
+}
+
+.auth-page .btn-primary:active {
+  transform: translateY(0);
+}
+
+.auth-page .btn-secondary {
+  border-color: var(--auth-sand);
+  background: rgba(255, 255, 255, 0.76);
+  color: var(--auth-espresso);
+}
+
+.auth-page .btn-secondary:hover {
+  border-color: var(--auth-amber);
+  background: var(--auth-amber);
+  color: var(--auth-espresso);
+  box-shadow: 0 12px 26px rgba(243, 174, 88, 0.22);
+  transform: translateY(-2px);
+}
+
+.auth-page .btn-secondary:active {
+  transform: translateY(0);
+}
+
+.auth-page .btn-primary:disabled,
+.auth-page .btn-primary[aria-disabled="true"] {
+  border-color: var(--auth-sand);
+  background: var(--auth-sand);
+  color: var(--auth-taupe);
+  box-shadow: none;
+  transform: none;
+}
+
+.auth-page .btn-secondary:disabled,
+.auth-page .btn-secondary[aria-disabled="true"] {
+  border-color: var(--auth-sand);
+  background: var(--auth-cream);
+  color: var(--auth-taupe);
+  box-shadow: none;
+  transform: none;
+}
+
+.auth-page .field-label {
+  display: block;
+  margin-bottom: 0.45rem;
+  color: var(--auth-espresso);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.auth-page .field-input {
   width: 100%;
-  min-height: 3.125rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid #cfc7b9;
+  min-height: 3.1rem;
+  border: 1px solid var(--auth-sand);
   border-radius: 0.75rem;
-  background: #fffdf8;
-  color: var(--ink);
+  background: #FFFDF8;
+  color: var(--auth-espresso);
+  padding: 0.78rem 1rem;
   box-shadow: none;
-  transition: border-color 180ms ease, box-shadow 180ms ease;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease;
 }
 
-#main-content:has(> section[aria-label="Account form"]) .field-input:hover {
-  border-color: #87978e;
+.auth-page .field-input::placeholder {
+  color: #9A8A7A;
 }
 
-#main-content:has(> section[aria-label="Account form"]) .field-input:focus {
-  border-color: #173d32;
-  box-shadow: none;
+.auth-page .field-input:hover {
+  border-color: #C7B59E;
 }
 
-#main-content:has(> section[aria-label="Account form"]) .field-hint {
+.auth-page .field-input:focus {
+  outline: none;
+  border-color: var(--auth-amber);
+  background: #FFFFFF;
+  box-shadow: 0 0 0 4px rgba(243, 174, 88, 0.2);
+}
+
+.auth-page .field-input:disabled {
+  cursor: not-allowed;
+  border-color: var(--auth-sand);
+  background: #F6EFE2;
+  color: #8C7C6C;
+}
+
+.auth-page .field-hint {
   margin-top: 0.45rem;
+  color: var(--auth-taupe);
   font-size: 0.8rem;
   line-height: 1.6;
-  color: var(--ink-muted);
 }
 
-#main-content:has(> section[aria-label="Account form"]) .field-error {
+.auth-page .field-error {
   margin-top: 0.45rem;
+  color: #A33F34;
   font-size: 0.8rem;
   line-height: 1.6;
-  color: #a33f34;
 }
 
-#main-content:has(> section[aria-label="Account form"]) .input-error {
-  border-color: #d39a92;
-  background: #fffaf9;
+.auth-page .input-error {
+  border-color: var(--auth-coral);
+  background: #FFF8F6;
 }
 
-#main-content:has(> section[aria-label="Account form"]) .field-input:disabled {
-  background: #f3eee8;
-  border-color: #d8d1c6;
-  color: #7e857f;
-}
-
-#main-content:has(> section[aria-label="Account form"]) .btn-primary:disabled,
-#main-content:has(> section[aria-label="Account form"]) .btn-primary[aria-disabled="true"] {
-  background: #8a9a93;
-  border-color: #8a9a93;
-  color: #fff;
-}
-
-#main-content:has(> section[aria-label="Account form"]) .btn-secondary:disabled,
-#main-content:has(> section[aria-label="Account form"]) .btn-secondary[aria-disabled="true"] {
-  background: #f3eee7;
-  border-color: #d5cdc1;
-  color: #7a817c;
-}
-
-#main-content:has(> section[aria-label="Account form"]) .status-note {
-  border: 1px solid #ddd3c2;
+.auth-page .status-note {
+  border: 1px solid var(--auth-sand);
+  border-left: 3px solid var(--auth-coral);
   border-radius: 0.85rem;
-  background: #f2ede3;
-  color: var(--ink-muted);
+  background: #FFF8F4;
+  color: var(--auth-taupe);
   padding: 0.9rem 1rem;
   font-size: 0.88rem;
   line-height: 1.7;
 }
 
-#main-content:has(> section[aria-label="Account form"]) .section-kicker {
-  gap: 0.75rem;
-  color: var(--brand);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.2em;
+.auth-page .status-note strong {
+  color: var(--auth-espresso);
 }
 
-#main-content:has(> section[aria-label="Account form"]) .section-kicker::before {
-  width: 2.25rem;
-  background: var(--accent);
+@media (max-width: 1023px) {
+  .auth-page::before,
+  .auth-page::after {
+    display: none;
+  }
+
+  .auth-visual-leaf {
+    top: 4.75rem;
+    right: 1.25rem;
+    width: 4.5rem;
+  }
 }
 
-#main-content:has(> section[aria-label="Account form"]) .public-eyebrow-light {
-  color: #d9b979;
+@media (max-width: 639px) {
+  .auth-card {
+    border-radius: 1.15rem;
+  }
+
+  .auth-page .btn-primary,
+  .auth-page .btn-secondary {
+    min-height: 3rem;
+  }
 }
 
-#main-content:has(> section[aria-label="Account form"]) .public-eyebrow-light::before {
-  background: #d9b979;
+@media (prefers-reduced-motion: reduce) {
+  .auth-page .btn-primary,
+  .auth-page .btn-secondary,
+  .auth-link {
+    transition: none;
+  }
 }
